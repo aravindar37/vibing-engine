@@ -1,7 +1,8 @@
-seeder
-seed-manifest.json
-out/
+# local build output and run state (anchored, so the cmd/seeder and cmd/simengine source folders are not matched)
+/seeder
+/simengine
+/seed-manifest*.json
+/config.yaml
+/data/
+/out/
 .gstack/
-simengine
-config.yaml
-data/
