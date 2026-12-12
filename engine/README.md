@@ -41,6 +41,8 @@ The app definitions are generated data: see [../app-definitions.md](../app-defin
 - **Control plane.** A REST API and a single-page web UI edit the scenario while a run is going. Switches and tps changes take effect within a second.
 - **Guards.** A run is stopped (or held, for ramp and step profiles) if the error rate, p99 latency or scheduling lag stays over its limit.
 
+The kinds of load it can produce (operation mix, indexed and unindexed apps, hot keys, ramps and steps, secondary reads, and so on) are listed in the [workload patterns](../README.md#workload-patterns-it-simulates) of the main README.
+
 The default scenario is the 100 apps flagged `on` in the definitions, at 1 tps per API: 789 requests per second and about 500 planned connections.
 
 ## 2. Build

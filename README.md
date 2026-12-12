@@ -41,6 +41,29 @@ Use it to answer questions such as:
 - **Guards.** A run stops by itself when the error rate, p99 latency or scheduling lag stays over its limit.
 - **Deterministic data.** Documents are generated from the app, collection, field and row number, so the same data can be regenerated, verified against the database, and matched by the Python reference implementation.
 
+## Workload patterns it simulates
+
+The engine reproduces how many small, unrelated apps load one shared cluster. The patterns below are all configuration of the same engine; numbers are from the 600 definitions (5,193 endpoints, 1 request per second each by default, so the share of endpoints is also the share of traffic).
+
+| Pattern | What it does | How you choose it |
+|---|---|---|
+| **Many tenants, one cluster** | Each app has its own database (1 to 5 collections: 233 apps have 2, 127 have 3, 114 have 4, 124 have 5, 2 have 1) and its own connection pool of up to 5 connections, so 200 apps are about 1,000 connections. Every app connects with its own `appName`, so a proxy or Atlas can attribute the load to the app. | Switch apps ON/OFF; `pool.max`; `cluster_rules` to split apps over several clusters |
+| **Read-heavy mix with real writes** | 61.6% of the endpoints are reads (find 35.6%, findOne 14.4%, aggregate 10.0%, count 1.6%, distinct 0.1%) and 38.4% are writes (insertOne 20.6%, updateOne 13.4%, deleteOne 1.4%, transaction 1.2%, insertMany 0.7%, deleteMany 0.5%, bulkWrite 0.4%, findOneAndUpdate 0.3%). Every request is a real operation with generated parameters. | Per-API tps and enable switches |
+| **Indexed and unindexed apps** | 312 apps have the indexes their queries need; 288 have only `_id`, so their filters scan the collection. About 60% of the reads are served by an index and the rest scan. | Choose apps with `seeder list --apps idx:indexed` / `idx:unindexed` |
+| **Light, medium and heavy queries** | Point lookups, short filtered lists and counts (light, 2,654 reads); filtered aggregations and case-insensitive regex searches (medium, 462); and aggregations that group over a whole collection or a long date range (heavy, 83). | Per-API tps; the summary rolls results up by cost class |
+| **Small and large data** | XS (150 apps), S (240), M (168), L (32) and XL (10 apps with 500,000 documents or more, to produce slow queries). | `data_scale`, app selection |
+| **Hot keys** | Ids and references are drawn with a Zipf distribution (weight 1/(i+1)), so a few documents take most of the reads and updates. Optional filter clauses appear in about half of the requests, which gives a few query shapes per endpoint. Deletes only remove documents that the run itself inserted. | Built in |
+| **Bursty and multi-document writes** | Transactions (60 endpoints), bulk writes (20), insertMany batches (34), findOneAndUpdate (18) and deleteMany (24). | Per-API tps |
+| **Steady, ramping and stepped load** | `steady` holds the rate; `ramp` rises from 0 to the multiplier; `step` holds a list of multipliers in turn. A warm-up runs at full rate but is left out of the results. The multiplier can be changed while a run is going. | `profile`, `multiplier`, `steps`, `warmup` in the scenario |
+| **Constant or random arrivals** | Requests are sent on a schedule (open loop), evenly spaced (`constant`) or with random gaps at the same average rate (`poisson`). Latency is counted from the scheduled start, so a slow database shows up as latency and not as a lower rate. | `arrival` per scenario or per API |
+| **Skewed and noisy tenants** | One app or one API can be given a much higher rate than the others, to see what a noisy neighbour does to the rest. | Per-API tps (`apis:` in the scenario) |
+| **Connection storms** | Pools open at a limited rate (10 per second by default); a run starts with an "opening pools" phase, and apps can be switched ON while a run is going. | `pool.open_per_sec`, live edits |
+| **Overload and protection** | The run stops (or holds the rate, for ramp and step) when the error rate, p99 latency or scheduling lag stays over its limit. | `guards` |
+| **Reads from secondaries** | Some apps read from a secondary member of the replica set: through `readPreference` in the connection string (`url`) or on single operations (`ops`). Only apps whose reads tolerate stale data qualify. | `secondary_reads` per app; see [Reading from secondaries](engine/README.md#reading-from-secondaries) |
+| **Through a proxy** | The same load can be sent through a connection pooler or proxy (the cluster URI points at it), to compare with the direct run. | Cluster `uri` |
+
+What has been run against a real cluster: the steady profile with constant arrivals, at up to 600 requests per second over 200 apps, directly and through the [mongodb-atlas-proxy](https://github.com/aravindar37/mongodb-atlas-proxy), with and without apps that read from secondaries. The ramp and step profiles, Poisson arrivals and several clusters are implemented but have not been measured on a real cluster. See [what has and has not been tested](engine/README.md#9-what-has-and-has-not-been-tested).
+
 ## Quick start without a database (5 minutes)
 
 Needs Go 1.24 or newer. The `stub` mode answers every request instantly and needs no MongoDB, so it shows how the engine works and measures the engine itself.
