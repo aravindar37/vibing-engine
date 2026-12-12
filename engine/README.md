@@ -48,7 +48,7 @@ The default scenario is the 100 apps flagged `on` in the definitions, at 1 tps p
 Needs Go 1.24 or newer.
 
 ```
-cd test-engine/engine
+cd engine
 go build -o simengine ./cmd/simengine
 go test ./...                                         # unit tests, including an end-to-end run against the stub backend
 
@@ -368,9 +368,10 @@ Requires Go 1.24 or newer. The MongoDB driver is v1.17 (driver v2 needs Go 1.25)
 ## Build and test
 
 ```
-cd test-engine/engine
+cd engine
 go build -o seeder ./cmd/seeder
 go test ./...
+python3 ../catalog/crosscheck_go.py ./seeder     # the Go and the Python generators produce identical documents (needs pymongo)
 ```
 
 ## Which apps
@@ -414,7 +415,7 @@ Each app is seeded with its own database user, which also checks that the user c
 
 ## Batch 2 (apps 301 to 600) and the seeding scripts
 
-Batch 2 adds 300 apps in new domains (travel, logistics, hospitality, HR, health, community, government, IoT, sports, media, finance, education, AI and developer tools, marketing, home). 70% of its apps (210) are indexed, against 34% in batch 1 (102 apps; 90 until 2026-12-12), and none of them is on by default, so the default scenario and its 789 requests per second are unchanged. The definitions are in [../app-definitions.md](../app-definitions.md) (section 2 has the numbers).
+Batch 2 adds 300 apps in new domains (travel, logistics, hospitality, HR, health, community, government, IoT, sports, media, finance, education, AI and developer tools, marketing, home). 70% of its apps (210) are indexed, against 34% in batch 1 (102 apps), and none of them is on by default, so the default scenario and its 789 requests per second are unchanged. The definitions are in [../app-definitions.md](../app-definitions.md) (section 2 has the numbers).
 
 Two scripts in `scripts/` wrap the seeder, one for each batch, so a batch can be generated and loaded with one command. They read the connection string from `SEED_URI`, never from the command line:
 

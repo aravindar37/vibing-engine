@@ -1,0 +1,5 @@
+.DS_Store
+.gstack/
+__pycache__/
+catalog/__pycache__/
+catalog/review_findings.json

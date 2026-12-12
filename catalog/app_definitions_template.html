@@ -1,0 +1,388 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>App definitions: 600 simulated apps</title>
+<style>
+:root{
+  --bg:#f5f6f8;--surface:#fff;--surface2:#f0f2f5;--ink:#161b22;--ink2:#4a5360;--muted:#7a8494;--line:#e1e5ea;--accent:#2563eb;--accent-soft:#e6eefc;
+  --read:#2563eb;--agg:#7c3aed;--write:#d97706;--del:#dc2626;
+  --good:#15803d;--good-soft:#e3f4e8;--warn:#b45309;--warn-soft:#fdf0dc;--code-bg:#f3f5f8;
+  --c-str:#0f766e;--c-par:#b45309;--c-op:#7c3aed;--c-fn:#1d4ed8;--c-num:#be185d;
+  --shadow:0 1px 2px rgba(15,23,42,.06),0 1px 8px rgba(15,23,42,.04);
+}
+:root[data-theme="dark"]{
+  --bg:#0f1217;--surface:#171b22;--surface2:#1e232c;--ink:#e8ecf2;--ink2:#a9b2c0;--muted:#7c8696;--line:#2a313c;--accent:#6ea0ff;--accent-soft:#1c2a45;
+  --read:#6ea0ff;--agg:#b69cff;--write:#f0a64a;--del:#ff7b7b;
+  --good:#5ccf84;--good-soft:#16301f;--warn:#f0b35a;--warn-soft:#3a2c14;--code-bg:#11151b;
+  --c-str:#5ed3c4;--c-par:#f0b35a;--c-op:#b69cff;--c-fn:#8db4ff;--c-num:#f58bb8;
+  --shadow:none;
+}
+@media (prefers-color-scheme: dark){
+  :root:not([data-theme="light"]){
+    --bg:#0f1217;--surface:#171b22;--surface2:#1e232c;--ink:#e8ecf2;--ink2:#a9b2c0;--muted:#7c8696;--line:#2a313c;--accent:#6ea0ff;--accent-soft:#1c2a45;
+    --read:#6ea0ff;--agg:#b69cff;--write:#f0a64a;--del:#ff7b7b;
+    --good:#5ccf84;--good-soft:#16301f;--warn:#f0b35a;--warn-soft:#3a2c14;--code-bg:#11151b;
+    --c-str:#5ed3c4;--c-par:#f0b35a;--c-op:#b69cff;--c-fn:#8db4ff;--c-num:#f58bb8;--shadow:none;
+  }
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+code,pre,.mono{font-family:ui-monospace,SFMono-Regular,Menlo,Consolas,monospace}
+button{font:inherit;color:inherit}
+a{color:var(--accent)}
+.wrap{max-width:1320px;margin:0 auto;padding:0 16px}
+header.top{padding:22px 0 10px}
+.top h1{margin:0;font-size:26px;letter-spacing:-.01em}
+.top p{margin:6px 0 0;color:var(--ink2);max-width:880px}
+.toprow{display:flex;gap:12px;align-items:flex-start;justify-content:space-between}
+.iconbtn{border:1px solid var(--line);background:var(--surface);border-radius:8px;padding:6px 10px;cursor:pointer;color:var(--ink2)}
+.iconbtn:hover{border-color:var(--accent);color:var(--ink)}
+.stats{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:14px 0}
+.tile{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:12px 14px;box-shadow:var(--shadow)}
+.tile .v{font-size:24px;font-weight:650;letter-spacing:-.01em}
+.tile .l{color:var(--muted);font-size:12.5px}
+.dist{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:10px;margin-bottom:14px}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;box-shadow:var(--shadow)}
+.card h3{margin:0 0 8px;font-size:13px;color:var(--ink2);font-weight:600}
+.bar{display:flex;height:12px;border-radius:6px;overflow:hidden;gap:2px;background:var(--surface2)}
+.bar span{display:block;height:100%}
+.legend{display:flex;flex-wrap:wrap;gap:4px 12px;margin-top:8px;font-size:12.5px;color:var(--ink2)}
+.legend i{display:inline-block;width:9px;height:9px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+details.about{margin:0 0 14px}
+details.about summary{cursor:pointer;color:var(--accent);font-weight:600}
+details.about .card{margin-top:8px}
+details.about ul{margin:6px 0 0;padding-left:20px;color:var(--ink2)}
+.layout{display:grid;grid-template-columns:280px minmax(0,1fr);gap:16px;align-items:start;padding-bottom:60px}
+nav.side{position:sticky;top:10px;max-height:calc(100vh - 20px);overflow:auto;background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:8px}
+select.navsel{display:none;width:100%;background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:9px 10px;font:inherit}
+nav.side h4{margin:12px 8px 4px;font-size:11.5px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+nav.side button.cat{display:flex;justify-content:space-between;gap:8px;width:100%;text-align:left;background:none;border:0;border-radius:7px;padding:6px 8px;cursor:pointer;color:var(--ink2);font-size:14px}
+nav.side button.cat:hover{background:var(--surface2)}
+nav.side button.cat[aria-current="true"]{background:var(--accent-soft);color:var(--ink);font-weight:600}
+nav.side button.cat.dim{opacity:.38}
+nav.side .n{color:var(--muted);font-variant-numeric:tabular-nums}
+.toolbar{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:12px}
+.toolbar input[type=search],.toolbar select{background:var(--surface);color:var(--ink);border:1px solid var(--line);border-radius:8px;padding:8px 10px;font:inherit}
+.toolbar input[type=search]{flex:1;min-width:220px}
+.toolbar select{min-width:0;flex:1 1 130px}
+.badge{display:inline-block;font-size:11.5px;line-height:1;padding:4px 7px;border-radius:999px;background:var(--surface2);color:var(--ink2);border:1px solid var(--line);white-space:nowrap}
+.badge.good{background:var(--good-soft);color:var(--good);border-color:transparent}
+.badge.warn{background:var(--warn-soft);color:var(--warn);border-color:transparent}
+.badge.acc{background:var(--accent-soft);color:var(--accent);border-color:transparent}
+.cathead h2{margin:0;font-size:22px;letter-spacing:-.01em}
+.cathead .grp{color:var(--muted);font-size:12.5px;text-transform:uppercase;letter-spacing:.06em}
+.cathead p{margin:4px 0 12px;color:var(--ink2)}
+.apptabs{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:10px;margin-bottom:16px}
+.apptab{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:10px 12px;text-align:left;cursor:pointer;box-shadow:var(--shadow)}
+.apptab:hover{border-color:var(--accent)}
+.apptab[aria-selected="true"]{border-color:var(--accent);outline:2px solid var(--accent-soft)}
+.apptab .id{font-size:12px;color:var(--muted)}
+.apptab .nm{font-weight:600;margin:1px 0 4px}
+.apptab .tg{font-size:13px;color:var(--ink2);margin-bottom:6px}
+.apptab .bd{display:flex;flex-wrap:wrap;gap:4px}
+.detail{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:16px 18px;box-shadow:var(--shadow)}
+.detail h3.title{margin:0;font-size:20px}
+.detail .sub{color:var(--ink2);margin:2px 0 10px}
+.meta{display:flex;flex-wrap:wrap;gap:6px 8px;margin:8px 0 14px}
+.expl{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin:0 0 16px}
+.expl div{background:var(--surface2);border-radius:8px;padding:9px 11px;font-size:13px;color:var(--ink2)}
+.expl b{display:block;color:var(--ink);font-size:13px;margin-bottom:2px}
+h4.sec{margin:20px 0 8px;font-size:15px}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:7px 10px;border-bottom:1px solid var(--line);vertical-align:top;font-size:14px}
+th{font-size:12px;text-transform:uppercase;letter-spacing:.05em;color:var(--muted);font-weight:600;background:var(--surface2)}
+.tscroll{overflow-x:auto;border:1px solid var(--line);border-radius:10px}
+.tscroll table{min-width:560px}
+.tscroll tr:last-child td{border-bottom:0}
+.colname{font-weight:600}
+.small{font-size:13px;color:var(--ink2)}
+.chips{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:10px}
+.chip{border:1px solid var(--line);background:var(--surface);border-radius:999px;padding:5px 11px;cursor:pointer;font-size:13px;color:var(--ink2)}
+.chip[aria-pressed="true"]{background:var(--accent);border-color:var(--accent);color:#fff}
+.ep{border:1px solid var(--line);border-radius:10px;margin-bottom:8px;background:var(--surface)}
+.ep>summary{list-style:none;cursor:pointer;display:grid;grid-template-columns:64px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px}
+.ep>summary::-webkit-details-marker{display:none}
+.ep>summary:hover{background:var(--surface2)}
+.ep[open]>summary{border-bottom:1px solid var(--line)}
+.meth{font:600 12px ui-monospace,Menlo,monospace;text-align:center;border-radius:6px;padding:4px 0;color:#fff}
+.m-GET{background:var(--read)}.m-POST{background:var(--write)}.m-PUT{background:var(--write)}.m-PATCH{background:var(--write)}.m-DELETE{background:var(--del)}
+:root[data-theme="dark"] .meth{color:#0f1217}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]) .meth{color:#0f1217}}
+.ep .path{font:13.5px ui-monospace,Menlo,monospace;overflow-wrap:anywhere}
+.ep .path small{display:block;font:13px -apple-system,Segoe UI,sans-serif;color:var(--ink2)}
+.ep .rt{display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:flex-end}
+.opb{font-size:11.5px;border-radius:999px;padding:3px 8px;border:1px solid currentColor;white-space:nowrap}
+.op-read{color:var(--read)}.op-agg{color:var(--agg)}.op-write{color:var(--write)}.op-del{color:var(--del)}
+.epbody{padding:12px 14px;display:grid;gap:12px}
+.epbody h5{margin:0 0 4px;font-size:12px;text-transform:uppercase;letter-spacing:.06em;color:var(--muted)}
+.codewrap{position:relative}
+pre.code{margin:0;background:var(--code-bg);border:1px solid var(--line);border-radius:8px;padding:11px 12px;overflow:auto;font-size:13px;line-height:1.55;white-space:pre}
+.copy{position:absolute;top:6px;right:6px;border:1px solid var(--line);background:var(--surface);border-radius:6px;padding:2px 8px;font-size:12px;cursor:pointer;color:var(--ink2)}
+.t-s{color:var(--c-str)}.t-p{color:var(--c-par);font-weight:600}.t-o{color:var(--c-op)}.t-f{color:var(--c-fn);font-weight:600}.t-n{color:var(--c-num)}
+.params td,.params th{font-size:13px;padding:5px 8px}
+.plan{border-radius:8px;padding:8px 11px;font-size:13.5px}
+.plan.good{background:var(--good-soft);color:var(--good)}.plan.warn{background:var(--warn-soft);color:var(--warn)}.plan.neutral{background:var(--surface2);color:var(--ink2)}
+.fields{columns:2;column-gap:24px;font-size:13px;margin:6px 0 0;padding:0;list-style:none}
+.fields li{break-inside:avoid;margin-bottom:3px}
+.fields b{font-weight:600}
+.results .row{display:grid;grid-template-columns:90px minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);margin-bottom:6px;cursor:pointer}
+.results .row:hover{border-color:var(--accent)}
+.results .id{color:var(--muted);font-size:12.5px}
+.results .nm{font-weight:600}
+.results .why{font-size:12.5px;color:var(--ink2)}
+.empty{padding:30px;text-align:center;color:var(--muted)}
+.foot{color:var(--muted);font-size:12.5px;padding:10px 0 40px}
+@media (max-width:980px){
+  .layout{grid-template-columns:minmax(0,1fr)}
+  nav.side{position:static;max-height:none;padding:8px 10px}
+  nav.side .navbtns{display:none}
+  nav.side select.navsel{display:block}
+  .stats{grid-template-columns:repeat(2,minmax(0,1fr))}.dist{grid-template-columns:1fr 1fr}
+  .expl{grid-template-columns:1fr}.fields{columns:1}
+}
+@media (max-width:560px){
+  .dist{grid-template-columns:1fr}
+  .ep>summary{grid-template-columns:54px minmax(0,1fr)}.ep .rt{grid-column:1 / -1;justify-content:flex-start}
+  .results .row{grid-template-columns:1fr}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="top">
+    <div class="toprow">
+      <div>
+        <h1>App definitions: 600 simulated apps</h1>
+        <p>The apps the simulation engine will run against MongoDB Atlas. Pick a category on the left, choose one of its five apps, and see its collections, API endpoints and the exact queries each endpoint runs.</p>
+      </div>
+      <button class="iconbtn" id="theme" aria-label="Toggle light or dark theme">Theme</button>
+    </div>
+  </header>
+  <section class="stats" id="stats" aria-label="Totals"></section>
+  <section class="dist" id="dist" aria-label="Distributions"></section>
+  <details class="about"><summary>How to read this page</summary>
+    <div class="card"><ul>
+      <li><b>120 categories, 5 apps each, in two batches.</b> Batch 1 (app-0001 to app-0300, categories 1 to 60) is the original set; batch 2 (app-0301 to app-0600, categories 61 to 120) adds 300 more apps in new domains. An app is a category's schema and endpoints in one of five variants. Variants differ in their name and domain, the values of one key field, data size, how many collections and endpoints they have, and whether they are indexed.</li>
+      <li><b>Simple and medium.</b> Simple apps have 1 to 3 collections and 4 to 7 endpoints. Medium apps have 3 to 5 collections and 8 to 14 endpoints. Variants 1 to 3 of every category are simple, 4 and 5 are medium.</li>
+      <li><b>Indexed or unindexed.</b> In batch 1, 90 of 300 apps (30%) have the indexes that fit their queries; in batch 2 it is 210 of 300 (70%). The other apps have only the built-in <span class="mono">_id</span> index, so their filtered queries scan the collection. Each endpoint shows which plan to expect for the app you are viewing.</li>
+      <li><b>Data size.</b> The size tier sets how many documents the main collection gets (XS 1,000, S 10,000, M 50,000, L 100,000, XL 500,000). Other collections are a multiple of that, capped at 200,000 (600,000 for XL). Ten apps are XL (five per batch), all log-like data sets, for slow-query tests.</li>
+      <li><b>Enabled by default.</b> Only 100 of the 600 apps (all from batch 1) are switched on when the engine starts, so the default load is low (about 790 requests per second at 1 request per second per endpoint). The 100 keep the mix of batch 1 and cover every batch 1 category. All batch 2 apps and the XL apps start off; switch them on in the scenario.</li>
+      <li><b>Placeholders.</b> In queries, <span class="mono t-p">&lt;name&gt;</span> is a value the load generator fills in for every request. <span class="mono t-p">&lt;name?&gt;</span> means the condition is used in about half of the requests. Parameters come from the data that was seeded, so reads find real documents.</li>
+      <li><b>Traffic.</b> Every endpoint defaults to 1 request per second. You can change this per endpoint, and switch apps on or off, in the simulation engine's configuration page.</li>
+    </ul></div>
+  </details>
+  <div class="layout">
+    <nav class="side" id="nav" aria-label="Categories"></nav>
+    <main>
+      <div class="toolbar">
+        <input type="search" id="q" placeholder="Search apps, collections, endpoints (for example: invoice, /orders, aggregate)" aria-label="Search">
+        <select id="fcx" aria-label="Complexity"><option value="">All complexity</option><option value="simple">Simple</option><option value="medium">Medium</option></select>
+        <select id="fidx" aria-label="Index profile"><option value="">Indexed and unindexed</option><option value="indexed">Indexed</option><option value="unindexed">Unindexed</option></select>
+        <select id="fsize" aria-label="Data size"><option value="">All sizes</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+        <select id="fon" aria-label="Enabled by default"><option value="">On and off by default</option><option value="on">On by default (100)</option><option value="off">Off by default (500)</option></select>
+        <select id="fbatch" aria-label="Batch"><option value="">Both batches</option><option value="1">Batch 1 (app-0001 to 0300)</option><option value="2">Batch 2 (app-0301 to 0600)</option></select>
+      </div>
+      <div id="main"></div>
+    </main>
+  </div>
+  <div class="foot">Generated from catalog/bp_*.py by catalog/build_app_definitions.py. The Markdown version, app-definitions.md, holds the same definitions for the code generator.</div>
+</div>
+<script>
+const DATA=/*__DATA__*/null;
+const BP=Object.fromEntries(DATA.blueprints.map(b=>[b.id,b]));
+const APPS=DATA.apps, APP=Object.fromEntries(APPS.map(a=>[a.id,a]));
+const GROUPS=[...new Set(DATA.blueprints.map(b=>b.group))];
+const $=s=>document.querySelector(s);
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;');
+const fmt=n=>n.toLocaleString('en-US');
+const st={bp:DATA.blueprints[0].id,app:null,q:'',cx:'',idx:'',size:'',on:'',batch:'',op:'all'};
+try{const t=localStorage.getItem('appdef-theme');if(t)document.documentElement.setAttribute('data-theme',t)}catch(e){}
+$('#theme').onclick=()=>{const cur=document.documentElement.getAttribute('data-theme')||(matchMedia('(prefers-color-scheme: dark)').matches?'dark':'light');const nx=cur==='dark'?'light':'dark';document.documentElement.setAttribute('data-theme',nx);try{localStorage.setItem('appdef-theme',nx)}catch(e){}};
+
+const OPCLASS={find:'read',findOne:'read',countDocuments:'read',distinct:'read',aggregate:'agg',insertOne:'write',insertMany:'write',updateOne:'write',findOneAndUpdate:'write',bulkWrite:'write',transaction:'write',deleteOne:'del',deleteMany:'del'};
+const OPLABEL={read:'Read',agg:'Aggregation',write:'Write',del:'Delete'};
+const OPCOLOR={read:'var(--read)',agg:'var(--agg)',write:'var(--write)',del:'var(--del)'};
+const docs=(size,tier)=>{const base=DATA.sizeDocs[tier];const m=size==='main'?1:parseFloat(size.slice(1));return Math.min(DATA.docCap[tier],Math.max(20,Math.round(base*m)))};
+const human=s=>{s=s.replace(/_/g,' ');return s.charAt(0).toUpperCase()+s.slice(1)};
+const idxStr=i=>'{ '+i.split(',').map(k=>k.startsWith('-')?k.slice(1)+': -1':k+': 1').join(', ')+' }';
+
+/* ---------- overview ---------- */
+function bar(items,total){return '<div class="bar" role="img" aria-label="'+esc(items.map(i=>i[0]+' '+i[1]).join(', '))+'">'+items.map(i=>'<span style="width:'+(i[1]/total*100)+'%;background:'+i[2]+'" title="'+esc(i[0]+': '+i[1])+'"></span>').join('')+'</div><div class="legend">'+items.map(i=>'<span><i style="background:'+i[2]+'"></i>'+esc(i[0])+' '+fmt(i[1])+'</span>').join('')+'</div>'}
+function overview(){
+  const s=DATA.stats;
+  $('#stats').innerHTML=[['Apps',s.apps],['On by default',s.on+' apps'],['Categories',s.cats],['Collections',s.collections],['Endpoints',s.endpoints],['Queries on an index',(100*s.queries_indexed/s.queries).toFixed(1)+'%'],['Seeded documents (all apps)',(s.docs/1e6).toFixed(1)+'M']].map(([l,v])=>'<div class="tile"><div class="v">'+(typeof v==='number'?fmt(v):v)+'</div><div class="l">'+l+'</div></div>').join('');
+  const C=['#2563eb','#d97706','#0f766e','#7c3aed'];
+  const ops={read:0,agg:0,write:0,del:0};for(const k in s.ops)ops[OPCLASS[k]]+=s.ops[k];
+  const tot=Object.values(ops).reduce((a,b)=>a+b,0);
+  $('#dist').innerHTML=
+   '<div class="card"><h3>Complexity</h3>'+bar([['Simple',s.complexity.simple,'#2563eb'],['Medium',s.complexity.medium,'#7c3aed']],s.apps)+'</div>'+
+   '<div class="card"><h3>Index profile</h3>'+bar([['Indexed',s.index.indexed,'#0f766e'],['Unindexed',s.index.unindexed,'#d97706']],s.apps)+'</div>'+
+   '<div class="card"><h3>Data size tier</h3>'+bar(['XS','S','M','L','XL'].map((t,i)=>[t+' ('+fmt(DATA.sizeDocs[t])+')',s.size[t],['#94a3b8','#2563eb','#7c3aed','#be185d','#0f172a'][i]]),s.apps)+'</div>'+
+   '<div class="card"><h3>Endpoints by operation type</h3>'+bar(Object.keys(ops).map(k=>[OPLABEL[k],ops[k],OPCOLOR[k].includes('var')?{read:'#2563eb',agg:'#7c3aed',write:'#d97706',del:'#dc2626'}[k]:OPCOLOR[k]]),tot)+'</div>';
+}
+
+/* ---------- filtering ---------- */
+function passes(a){return (!st.cx||a.complexity===st.cx)&&(!st.idx||a.index===st.idx)&&(!st.size||a.size===st.size)&&(!st.on||(st.on==='on')===a.on)&&(!st.batch||String(a.batch)===st.batch)}
+function matchText(a,q){
+  const b=BP[a.bp];const terms=q.toLowerCase().split(/\s+/).filter(Boolean);
+  const hay=[a.id,a.name,a.tagline,b.title,b.group,a.db,...a.colls,...b.apis.filter(x=>a.apis.includes(x.id)).flatMap(x=>[x.id,x.path,x.op,x.method])].join(' ').toLowerCase();
+  return terms.every(t=>hay.includes(t));
+}
+function visibleApps(){return APPS.filter(a=>passes(a)&&(!st.q||matchText(a,st.q)))}
+
+/* ---------- navigation ---------- */
+function renderNav(){
+  const vis=visibleApps();const cnt={};vis.forEach(a=>cnt[a.bp]=(cnt[a.bp]||0)+1);
+  let h='';
+  GROUPS.forEach(g=>{h+='<h4>'+esc(g)+'</h4>';DATA.blueprints.filter(b=>b.group===g).forEach(b=>{
+    const n=cnt[b.id]||0;h+='<button class="cat'+(n?'':' dim')+'" data-bp="'+b.id+'" aria-current="'+(!st.q&&st.bp===b.id)+'"><span>'+esc(b.title)+'</span><span class="n">'+n+'</span></button>'});});
+  let sel='<select class="navsel" aria-label="Category">'+GROUPS.map(g=>'<optgroup label="'+esc(g)+'">'+DATA.blueprints.filter(b=>b.group===g).map(b=>'<option value="'+b.id+'"'+(st.bp===b.id?' selected':'')+'>'+esc(b.title)+' ('+(cnt[b.id]||0)+')</option>').join('')+'</optgroup>').join('')+'</select>';
+  $('#nav').innerHTML=sel+'<div class="navbtns">'+h+'</div>';
+  $('#nav').querySelectorAll('button.cat').forEach(btn=>btn.onclick=()=>{st.bp=btn.dataset.bp;st.app=null;st.q='';$('#q').value='';render()});
+  $('#nav select.navsel').onchange=e=>{st.bp=e.target.value;st.app=null;st.q='';$('#q').value='';render()};
+}
+
+/* ---------- code highlight ---------- */
+function hl(code){
+  const e=esc(code);
+  return e.replace(/("(?:[^"\\\n]|\\.)*")|(&lt;[\w?]+&gt;)|(\bdb\.\w+\.\w+|\bsession\.\w+)|(\$[A-Za-z]+)|(\b-?\d+(?:\.\d+)?\b)/g,(m,s,p,f,o,n)=>{
+    if(s)return '<span class="t-s">'+s.replace(/(&lt;[\w?]+&gt;)/g,'<span class="t-p">$1</span>')+'</span>';
+    if(p)return '<span class="t-p">'+p+'</span>';
+    if(f)return '<span class="t-f">'+f+'</span>';
+    if(o)return '<span class="t-o">'+o+'</span>';
+    if(n)return '<span class="t-n">'+n+'</span>';
+    return m;});
+}
+
+/* ---------- descriptions ---------- */
+function genDesc(tok,b,app,collName){
+  let m=/^(\w+)(?:\((.*)\))?$/s.exec(tok);if(!m)return tok;const fn=m[1],args=m[2];
+  const split=s=>{const o=[];let d=0,c='';for(const ch of s){if(ch==='(')d++;if(ch===')')d--;if(ch===','&&d===0){o.push(c.trim());c=''}else c+=ch}if(c.trim())o.push(c.trim());return o};
+  if(fn==='pick')return 'an existing id from '+args+' (a few popular ids are hot)';
+  if(fn==='field'){const [c,f]=args.split('.');const col=b.colls.find(x=>x.name===c);const fld=col&&col.fields.find(x=>x.name===f);
+    if(!fld)return tok;if(b.vocab.coll===c&&b.vocab.field===f)return 'one of '+app.vocab.join(', ');return fld.desc.replace(/^./,x=>x.toLowerCase())+' (like '+c+'.'+f+')'}
+  if(fn==='existing'){return 'the value an existing document holds in '+args.split('.')[1]+' (a lookup of real data)'}
+  if(fn==='elem'){return 'one element of the '+args.split('.')[1]+' array of an existing document'}
+  if(fn==='daysago')return 'a timestamp '+args+(args==='0'?' days ago (now)':' days ago');
+  if(fn==='future')return 'a date within the next '+args+' days';
+  if(fn==='int')return 'an integer from '+args.replace(',',' to ');
+  if(fn==='dec')return 'a decimal from '+args.replace(',',' to ');
+  if(fn==='money')return 'an amount from '+args.replace(',',' to ');
+  if(fn==='prefix'){return 'the first 2 to 4 characters of an existing '+args.split('.')[1]}
+  if(fn==='substr'){return 'a 3 to 6 character fragment of an existing '+args.split('.')[1]}
+  return tok;
+}
+function describeApi(a){
+  const sp=a.spec,c=a.coll,keys=o=>o?Object.keys(o).join(', '):'';
+  switch(a.op){
+    case 'findOne':return 'Looks up one document in <b>'+c+'</b> by '+keys(sp.f)+'.';
+    case 'find':return 'Lists up to '+sp.l+' documents from <b>'+c+'</b>'+(keys(sp.f)?' where '+keys(sp.f):'')+(sp.s?', sorted by '+keys(sp.s):'')+'.';
+    case 'countDocuments':return 'Counts documents in <b>'+c+'</b> where '+keys(sp.f)+'.';
+    case 'distinct':return 'Returns the distinct values of '+sp.field+' in <b>'+c+'</b>.';
+    case 'insertOne':return 'Inserts one new document into <b>'+c+'</b>.';
+    case 'insertMany':return 'Inserts '+sp.n+' new documents into <b>'+c+'</b> in one call.';
+    case 'updateOne':return 'Updates one document in <b>'+c+'</b> ('+Object.keys(sp.u||{}).join(', ')+')'+(sp.upsert?', creating it if missing':'')+'.';
+    case 'findOneAndUpdate':return 'Finds one document in <b>'+c+'</b> and updates it in a single step.';
+    case 'deleteOne':return 'Deletes one document from <b>'+c+'</b>.';
+    case 'deleteMany':return 'Finds up to '+sp.l+' matching documents in <b>'+c+'</b> and deletes them.';
+    case 'aggregate':return 'Aggregation over <b>'+c+'</b>: '+sp.pipe.map(s=>Object.keys(s)[0]).join(' → ')+'.';
+    case 'bulkWrite':return 'Bulk write of '+sp.ops.length+' operations on <b>'+c+'</b>.';
+    case 'transaction':return 'Multi-document transaction with '+sp.steps.length+' steps across '+[...new Set(sp.steps.map(s=>s.coll))].join(', ')+'.';
+  }
+  return '';
+}
+function planInfo(a,app){
+  const idxd=app.index==='indexed',k=a.plan_kind;
+  const text=idxd?a.plan_idx:a.plan_scan;
+  let cls='neutral',label='';
+  if(k==='covered'){cls=idxd?'good':'warn';label=idxd?'Index scan':'Collection scan'}
+  else if(k==='id'){cls='good';label='_id index'}
+  else if(k==='substr'||k==='scan'){cls='warn';label='Collection scan'}
+  else if(k==='write'){cls='neutral';label='Write'}
+  else if(k==='none'){cls='neutral';label='No index needed'}
+  else {cls='warn';label='Check'}
+  return {cls,label,text};
+}
+function requestLine(a,app){
+  const q=a.params.filter(p=>p.where==='query');
+  let s=a.method+' /apps/'+app.id+a.path;
+  if(q.length)s+='?'+q.map(p=>p.name+'=<'+p.name+(p.optional?'?':'')+'>').join('&');
+  return s;
+}
+
+/* ---------- app detail ---------- */
+function appDetail(app){
+  const b=BP[app.bp];const idxd=app.index==='indexed';
+  const colls=b.colls.filter(c=>app.colls.includes(c.name));
+  const apis=b.apis.filter(x=>app.apis.includes(x.id));
+  const totalDocs=colls.reduce((s,c)=>s+docs(c.size,app.size),0);
+  let h='<div class="detail"><h3 class="title">'+esc(app.name)+'</h3><div class="sub">'+esc(app.tagline)+'</div>';
+  h+='<div class="meta"><span class="badge mono">'+app.id+'</span><span class="badge mono">db: '+app.db+'</span><span class="badge '+(app.complexity==='medium'?'acc':'')+'">'+human(app.complexity)+'</span><span class="badge '+(idxd?'good':'warn')+'">'+(idxd?'Indexed':'Unindexed')+'</span><span class="badge">Size '+app.size+'</span>'+(app.on?'<span class="badge acc">Enabled by default</span>':'<span class="badge">Off by default</span>')+'<span class="badge">'+colls.length+' collection'+(colls.length>1?'s':'')+'</span><span class="badge">'+apis.length+' endpoints</span><span class="badge">'+fmt(totalDocs)+' documents</span></div>';
+  h+='<div class="expl"><div><b>'+(idxd?'Indexed app':'Unindexed app')+'</b>'+(idxd?'Has the indexes that match its queries, so filtered reads use an index.':'Only the built-in _id index exists, so filtered reads scan the whole collection.')+'</div>'+
+     '<div><b>Size '+app.size+'</b>The main collection holds '+fmt(DATA.sizeDocs[app.size])+' documents'+(app.size==='XL'?' (one of the 5 largest apps, for slow-query tests)':'')+'. Related collections are a share or multiple of that.</div>'+
+     '<div><b>Variant '+app.variant+' of 5</b>'+(app.variant<=3?'A simple variant: '+(app.variant===1?'the core endpoints only.':'the core endpoints plus extras.'):'A medium variant with every collection and endpoint of the category.')+' Values of '+esc(b.vocab.coll+'.'+b.vocab.field)+': '+esc(app.vocab.join(', '))+'.</div></div>';
+  // collections
+  h+='<h4 class="sec">Collections</h4><div class="tscroll"><table><thead><tr><th>Collection</th><th>Documents</th><th>Fields</th><th>Indexes</th></tr></thead><tbody>';
+  colls.forEach(c=>{
+    const fl=c.fields.map(f=>{let d=f.desc;if(b.vocab.coll===c.name&&b.vocab.field===f.name)d='one of '+app.vocab.join(', ');return '<li><b>'+esc(f.name)+'</b> <span class="small">'+esc(d)+'</span></li>'}).join('');
+    h+='<tr><td class="colname mono">'+esc(c.name)+'</td><td>'+fmt(docs(c.size,app.size))+'</td><td><details><summary class="small">'+c.fields.length+' fields</summary><ul class="fields"><li><b>_id</b> <span class="small">ObjectId</span></li>'+fl+'</ul></details></td><td>'+(idxd?(c.idx.length?c.idx.map(i=>'<div class="mono small">'+esc(idxStr(i))+'</div>').join(''):'<span class="small">only _id</span>'):'<span class="small">only _id</span>')+'</td></tr>';
+  });
+  h+='</tbody></table></div>';
+  // endpoints
+  const present=new Set(apis.map(x=>OPCLASS[x.op]));
+  h+='<h4 class="sec">Endpoints</h4><div class="chips" id="opchips">'+[['all','All ('+apis.length+')'],...Object.keys(OPLABEL).filter(k=>present.has(k)).map(k=>[k,OPLABEL[k]+' ('+apis.filter(x=>OPCLASS[x.op]===k).length+')'])].map(([k,l])=>'<button class="chip" data-op="'+k+'" aria-pressed="'+(st.op===k)+'">'+l+'</button>').join('')+'</div>';
+  h+='<div id="eplist">';
+  apis.forEach(a=>{
+    const cl=OPCLASS[a.op];if(st.op!=='all'&&st.op!==cl)return;
+    const pi=planInfo(a,app);
+    h+='<details class="ep"><summary><span class="meth m-'+a.method+'">'+a.method+'</span><span class="path">'+esc(a.path)+'<small>'+esc(human(a.id))+'</small></span><span class="rt"><span class="opb op-'+cl+'">'+a.op+'</span><span class="badge mono">'+esc(a.coll)+'</span></span></summary><div class="epbody">';
+    h+='<div><h5>What it does</h5><div>'+describeApi(a)+'</div></div>';
+    h+='<div><h5>Request</h5><div class="mono small">'+esc(requestLine(a,app))+'</div></div>';
+    h+='<div><h5>Query executed on MongoDB</h5><div class="codewrap"><button class="copy" data-copy="1">Copy</button><pre class="code">'+hl(a.query)+'</pre></div></div>';
+    if(a.params.length){h+='<div><h5>Values filled in per request</h5><div class="tscroll"><table class="params"><thead><tr><th>Placeholder</th><th>Sent in</th><th>Generated as</th></tr></thead><tbody>'+a.params.map(p=>'<tr><td class="mono">&lt;'+esc(p.name)+(p.optional?'?':'')+'&gt;</td><td>'+p.where+(p.optional?' (optional)':'')+'</td><td>'+esc(genDesc(p.gen,b,app))+'</td></tr>').join('')+'</tbody></table></div></div>'}
+    h+='<div><h5>Expected plan in this app</h5><div class="plan '+pi.cls+'"><b>'+pi.label+'.</b> '+esc(pi.text)+'</div></div>';
+    h+='<div class="small">Default traffic 1 request per second. Cost class: '+a.cost+'.</div>';
+    h+='</div></details>';
+  });
+  h+='</div></div>';
+  return h;
+}
+
+/* ---------- views ---------- */
+function categoryView(){
+  const b=BP[st.bp];const apps=APPS.filter(a=>a.bp===b.id&&passes(a));
+  let h='<div class="cathead"><div class="grp">'+esc(b.group)+'</div><h2>'+esc(b.title)+'</h2><p>'+esc(b.desc)+'</p></div>';
+  if(!apps.length){return h+'<div class="empty">No app in this category matches the filters.</div>'}
+  if(!apps.find(a=>a.id===st.app))st.app=apps[0].id;
+  h+='<div class="apptabs" role="tablist">'+apps.map(a=>'<button class="apptab" role="tab" data-app="'+a.id+'" aria-selected="'+(a.id===st.app)+'"><div class="id mono">'+a.id+'</div><div class="nm">'+esc(a.name)+'</div><div class="tg">'+esc(a.tagline)+'</div><div class="bd"><span class="badge">'+human(a.complexity)+'</span><span class="badge '+(a.index==='indexed'?'good':'warn')+'">'+(a.index==='indexed'?'Indexed':'Unindexed')+'</span><span class="badge">'+a.size+'</span>'+(a.on?'<span class="badge acc">Default on</span>':'')+'</div></button>').join('')+'</div>';
+  h+=appDetail(APP[st.app]);
+  return h;
+}
+function searchView(vis){
+  if(!vis.length)return '<div class="empty">No app matches your search and filters.</div>';
+  let h='<div class="small" style="margin-bottom:8px">'+vis.length+' app'+(vis.length>1?'s':'')+' match. Select one to open it.</div><div class="results">';
+  vis.slice(0,600).forEach(a=>{const b=BP[a.bp];
+    const hits=b.apis.filter(x=>a.apis.includes(x.id)&&st.q.toLowerCase().split(/\s+/).some(t=>t&&(x.path.toLowerCase().includes(t)||x.id.includes(t)))).slice(0,2).map(x=>x.method+' '+x.path);
+    h+='<div class="row" data-app="'+a.id+'" tabindex="0"><span class="id mono">'+a.id+'</span><div><div class="nm">'+esc(a.name)+'</div><div class="why">'+esc(b.title)+' · '+esc(a.tagline)+(hits.length?' · '+esc(hits.join(', ')):'')+'</div></div><span><span class="badge">'+human(a.complexity)+'</span> <span class="badge '+(a.index==='indexed'?'good':'warn')+'">'+(a.index==='indexed'?'Indexed':'Unindexed')+'</span> <span class="badge">'+a.size+'</span></span></div>'});
+  return h+'</div>';
+}
+function render(){
+  renderNav();
+  const vis=visibleApps();
+  const main=$('#main');
+  main.innerHTML=st.q?searchView(vis):categoryView();
+  main.querySelectorAll('.apptab').forEach(t=>t.onclick=()=>{st.app=t.dataset.app;st.op='all';history.replaceState(null,'','#'+st.app);render()});
+  main.querySelectorAll('.results .row').forEach(r=>{const go=()=>{const a=APP[r.dataset.app];st.bp=a.bp;st.app=a.id;st.q='';$('#q').value='';st.op='all';history.replaceState(null,'','#'+a.id);render();window.scrollTo({top:0})};r.onclick=go;r.onkeydown=e=>{if(e.key==='Enter')go()}});
+  main.querySelectorAll('#opchips .chip').forEach(c=>c.onclick=()=>{st.op=c.dataset.op;render()});
+  main.querySelectorAll('.copy').forEach(btn=>btn.onclick=()=>{const t=btn.parentElement.querySelector('pre').innerText;(navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>{btn.textContent='Copied';setTimeout(()=>btn.textContent='Copy',1200)}).catch(()=>{btn.textContent='Select and copy';setTimeout(()=>btn.textContent='Copy',1500)})});
+}
+$('#q').addEventListener('input',e=>{st.q=e.target.value.trim();render()});
+[['fcx','cx'],['fidx','idx'],['fsize','size'],['fon','on'],['fbatch','batch']].forEach(([id,k])=>$('#'+id).addEventListener('change',e=>{st[k]=e.target.value;render()}));
+overview();
+(function init(){const h=location.hash.slice(1);if(APP[h]){st.app=h;st.bp=APP[h].bp}render()})();
+</script>
+</body>
+</html>
