@@ -171,6 +171,9 @@ func (rn *Runner) Start(o StartOpts) (*Run, error) {
 		return nil, fmt.Errorf("a run is already in progress (%s)", rn.cur.ID)
 	}
 	sc := o.Scenario.Clone()
+	if err := ValidateSecondary(rn.Cfg, rn.M, sc); err != nil {
+		return nil, err
+	}
 	plan := BuildPlan(rn.M, sc)
 	if len(plan.ActiveApps) == 0 {
 		return nil, fmt.Errorf("no active apps: switch at least one app ON and give an API tps above 0")

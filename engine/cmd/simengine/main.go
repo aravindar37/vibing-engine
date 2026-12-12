@@ -119,6 +119,7 @@ func main() {
 		fatal(err)
 		h.StatsFor = func(id string) *metrics.Stats { return reg.Apps[id] }
 		h.URIOverride = store.AppURI
+		h.Scenario = store.Scenario
 		hosting = h
 	}
 	rn := runner.New(cfg, m, hosting, reg, cfg.ClusterOf, store.Scenario)
@@ -249,5 +250,25 @@ func check(cfg *config.Config, m *model.Model, store *control.Store) {
 	fmt.Printf("scenario %q: %d apps ON (%d active), %d APIs with traffic, %.0f requests/s at multiplier 1\n", sc.Name, plan.OnApps, len(plan.ActiveApps), len(plan.Rates), plan.AggTPS)
 	for cl, b := range runner.New(cfg, m, nil, nil, cfg.ClusterOf, store.Scenario).Budget(plan) {
 		fmt.Printf("planned connections on %s: %d of %d\n", cl, b[0], b[1])
+	}
+	nURL, nOps := 0, 0
+	for _, id := range plan.ActiveApps {
+		switch sc.Apps[id].SecondaryReads {
+		case "url":
+			nURL++
+		case "ops":
+			nOps++
+		}
+	}
+	if nURL+nOps > 0 {
+		mode, err := cfg.ReadMode(sc)
+		if err == nil {
+			err = runner.ValidateSecondary(cfg, m, sc)
+		}
+		if err != nil {
+			fmt.Printf("secondary reads: INVALID: %v\n", err)
+		} else {
+			fmt.Printf("secondary reads (%s): %d apps in the connection string, %d apps per operation, of %d active apps; classification OK\n", mode, nURL, nOps, len(plan.ActiveApps))
+		}
 	}
 }

@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"gopkg.in/yaml.v3"
+
+	"simengine/internal/secondary"
 )
 
 // Dur is a time.Duration written as "15m" in YAML and JSON.
@@ -90,29 +92,45 @@ type Atlas struct {
 }
 
 type Config struct {
-	Role         string    `yaml:"role" json:"role"`      // all | api | loadgen
-	Listen       string    `yaml:"listen" json:"listen"`  // control plane, UI and app routes
-	APIURL       string    `yaml:"api_url" json:"apiUrl"` // where the loadgen sends requests (default: this process)
-	Token        string    `yaml:"token" json:"-"`        // bearer token for /api (empty: none)
-	Defs         string    `yaml:"defs" json:"defs"`
-	DataDir      string    `yaml:"data_dir" json:"dataDir"`
-	Anchor       string    `yaml:"anchor" json:"anchor"` // default: the definitions' anchor
-	Scale        float64   `yaml:"data_scale" json:"dataScale"`
-	Creds        string    `yaml:"creds" json:"-"` // per-app credentials file (as for the seeder)
-	Clusters     []Cluster `yaml:"clusters" json:"clusters"`
-	Rules        []Rule    `yaml:"cluster_rules" json:"clusterRules"`
-	Pool         Pool      `yaml:"pool" json:"pool"`
-	Guards       Guards    `yaml:"guards" json:"guards"`
-	Atlas        Atlas     `yaml:"atlas" json:"atlas"`
-	SlowMS       float64   `yaml:"slow_ms" json:"slowMs"`
-	Sample       float64   `yaml:"sample_rate" json:"sampleRate"`
-	MaxInflight  int       `yaml:"max_inflight" json:"maxInflight"`
-	WarnTPS      float64   `yaml:"warn_tps" json:"warnTps"`
-	Stub         bool      `yaml:"stub" json:"stub"` // calibration: answer without touching MongoDB
-	CollectEvery Dur       `yaml:"collect_every" json:"collectEvery"`
+	Role    string  `yaml:"role" json:"role"`      // all | api | loadgen
+	Listen  string  `yaml:"listen" json:"listen"`  // control plane, UI and app routes
+	APIURL  string  `yaml:"api_url" json:"apiUrl"` // where the loadgen sends requests (default: this process)
+	Token   string  `yaml:"token" json:"-"`        // bearer token for /api (empty: none)
+	Defs    string  `yaml:"defs" json:"defs"`
+	DataDir string  `yaml:"data_dir" json:"dataDir"`
+	Anchor  string  `yaml:"anchor" json:"anchor"` // default: the definitions' anchor
+	Scale   float64 `yaml:"data_scale" json:"dataScale"`
+	Creds   string  `yaml:"creds" json:"-"` // per-app credentials file (as for the seeder)
+	// SecondaryReads is the classification of the apps and endpoints that tolerate stale data (secondary-reads.json).
+	// A scenario can send reads of the apps it names to a secondary only when this file is set.
+	SecondaryReads string    `yaml:"secondary_reads" json:"secondaryReads"`
+	Clusters       []Cluster `yaml:"clusters" json:"clusters"`
+	Rules          []Rule    `yaml:"cluster_rules" json:"clusterRules"`
+	Pool           Pool      `yaml:"pool" json:"pool"`
+	Guards         Guards    `yaml:"guards" json:"guards"`
+	Atlas          Atlas     `yaml:"atlas" json:"atlas"`
+	SlowMS         float64   `yaml:"slow_ms" json:"slowMs"`
+	Sample         float64   `yaml:"sample_rate" json:"sampleRate"`
+	MaxInflight    int       `yaml:"max_inflight" json:"maxInflight"`
+	WarnTPS        float64   `yaml:"warn_tps" json:"warnTps"`
+	Stub           bool      `yaml:"stub" json:"stub"` // calibration: answer without touching MongoDB
+	CollectEvery   Dur       `yaml:"collect_every" json:"collectEvery"`
 
 	mu     sync.RWMutex
 	assign map[string]string // app id -> cluster id, from the rules
+
+	secOnce sync.Once
+	sec     *secondary.Class
+	secErr  error
+}
+
+// Secondary returns the classification of the apps that may read from secondaries (nil, nil when none is configured).
+func (c *Config) Secondary() (*secondary.Class, error) {
+	if c.SecondaryReads == "" {
+		return nil, nil
+	}
+	c.secOnce.Do(func() { c.sec, c.secErr = secondary.Load(c.SecondaryReads) })
+	return c.sec, c.secErr
 }
 
 var tierLimit = map[string]int{"M10": 1500, "M20": 3000, "M30": 3000, "M40": 6000}
@@ -261,6 +279,26 @@ func (c *Config) defaults() {
 	}
 }
 
+// ReadMode is the read preference of the apps that use secondary reads in a scenario: the scenario's, else the
+// classification's, else secondaryPreferred.
+func (c *Config) ReadMode(sc *Scenario) (string, error) {
+	cl, err := c.Secondary()
+	if err != nil {
+		return "", err
+	}
+	mode := sc.ReadPreference
+	if mode == "" && cl != nil {
+		mode = cl.Mode
+	}
+	if mode == "" {
+		mode = secondary.DefaultMode
+	}
+	if !secondary.ValidMode(mode) {
+		return "", fmt.Errorf("read_preference %q cannot send reads to a secondary (use secondaryPreferred, secondary, primaryPreferred or nearest)", mode)
+	}
+	return mode, nil
+}
+
 // ---- scenario
 
 type Step struct {
@@ -270,6 +308,10 @@ type Step struct {
 
 type AppOv struct {
 	Enabled *bool `yaml:"enabled,omitempty" json:"enabled,omitempty"`
+	// SecondaryReads makes the app read from a secondary: "url" puts the read preference in its connection string
+	// (every read of the app), "ops" sets it on the collection handles of the endpoints that tolerate stale data.
+	// Empty: primary reads. Needs the classification file (config secondary_reads).
+	SecondaryReads string `yaml:"secondary_reads,omitempty" json:"secondaryReads,omitempty"`
 }
 
 type APIOv struct {
@@ -280,16 +322,18 @@ type APIOv struct {
 
 // Scenario is both the file format and the working configuration the UI edits.
 type Scenario struct {
-	Name       string           `yaml:"name" json:"name"`
-	Duration   Dur              `yaml:"duration" json:"duration"`
-	Warmup     Dur              `yaml:"warmup" json:"warmup"`
-	Profile    string           `yaml:"profile" json:"profile"` // steady | ramp | step
-	Multiplier float64          `yaml:"multiplier" json:"multiplier"`
-	Ramp       Dur              `yaml:"ramp,omitempty" json:"ramp"`
-	Steps      []Step           `yaml:"steps,omitempty" json:"steps"`
-	Arrival    string           `yaml:"arrival,omitempty" json:"arrival"` // default for APIs: constant | poisson
-	Apps       map[string]AppOv `yaml:"apps,omitempty" json:"apps"`
-	APIs       map[string]APIOv `yaml:"apis,omitempty" json:"apis"`
+	Name       string  `yaml:"name" json:"name"`
+	Duration   Dur     `yaml:"duration" json:"duration"`
+	Warmup     Dur     `yaml:"warmup" json:"warmup"`
+	Profile    string  `yaml:"profile" json:"profile"` // steady | ramp | step
+	Multiplier float64 `yaml:"multiplier" json:"multiplier"`
+	Ramp       Dur     `yaml:"ramp,omitempty" json:"ramp"`
+	Steps      []Step  `yaml:"steps,omitempty" json:"steps"`
+	Arrival    string  `yaml:"arrival,omitempty" json:"arrival"` // default for APIs: constant | poisson
+	// ReadPreference is the mode of the apps that use secondary reads (default: the classification's, secondaryPreferred).
+	ReadPreference string           `yaml:"read_preference,omitempty" json:"readPreference,omitempty"`
+	Apps           map[string]AppOv `yaml:"apps,omitempty" json:"apps"`
+	APIs           map[string]APIOv `yaml:"apis,omitempty" json:"apis"`
 }
 
 func DefaultScenario() *Scenario {

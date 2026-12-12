@@ -6,6 +6,7 @@ defs: ../app-definitions.json
 data_dir: data                # state.json, secrets.json (mode 600), runs/<id>/...
 data_scale: 1                 # must equal the scale the data was seeded with
 # anchor: 2026-12-01T00:00:00Z   # must equal the seeder's --anchor (default: the definitions' anchor)
+# secondary_reads: ../secondary-reads.json   # which apps may read from a secondary (scenario: apps.<id>.secondary_reads: url | ops)
 # creds: ../secrets/credentials.json   # per-app users, same file as the seeder; without it every app uses the cluster uri
 
 clusters:

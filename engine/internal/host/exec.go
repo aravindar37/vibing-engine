@@ -10,9 +10,11 @@ import (
 	"go.mongodb.org/mongo-driver/bson/primitive"
 	"go.mongodb.org/mongo-driver/mongo"
 	"go.mongodb.org/mongo-driver/mongo/options"
+	"go.mongodb.org/mongo-driver/mongo/readpref"
 
 	"simengine/internal/gen"
 	"simengine/internal/model"
+	"simengine/internal/secondary"
 )
 
 var errNothingToDelete = errors.New("nothing to delete")
@@ -47,6 +49,23 @@ func hasField(d bson.D, key string) bool {
 	return false
 }
 
+// readColl is the collection handle that the reads of an endpoint use: the client's default, or, for an app in scope
+// "ops", the handle with the secondary read preference when the endpoint tolerates stale data.
+func (ar *AppRT) readColl(api *model.API) *mongo.Collection {
+	if ar.scope == secondary.ScopeOps && ar.secOK[api.ID] {
+		return ar.secColl[api.Coll]
+	}
+	return ar.db.Collection(api.Coll)
+}
+
+// primaryColl is a collection handle that reads from the primary whatever the client's read preference is.
+func (ar *AppRT) primaryColl(name string) *mongo.Collection {
+	if c, ok := ar.priColl[name]; ok {
+		return c
+	}
+	return ar.db.Collection(name)
+}
+
 // exec runs one API with the app's own client. Every command carries comment = "app|api|run" and a 5 s maxTimeMS.
 func (h *Host) exec(ctx context.Context, ar *AppRT, api *model.API, vals map[string]any, r *gen.SplitMix64) (result, error) {
 	db := ar.db
@@ -55,7 +74,7 @@ func (h *Host) exec(ctx context.Context, ar *AppRT, api *model.API, vals map[str
 	}
 	maxT := time.Duration(h.Cfg.Pool.MaxTimeMS) * time.Millisecond
 	comment := ar.App.ID + "|" + api.ID + "|" + h.RunID()
-	coll := db.Collection(api.Coll)
+	coll := ar.readColl(api)
 	flt := func() bson.D { return asDoc(model.Subst(api.F, vals)) }
 	keep := h.Cfg.Pool.ResultLimit
 	var res result
@@ -178,8 +197,9 @@ func (h *Host) exec(ctx context.Context, ar *AppRT, api *model.API, vals map[str
 		return res, err
 
 	case "deleteMany":
-		// MongoDB has no limit on deleteMany: find the ids first, then delete them.
-		cur, err := coll.Find(ctx, flt(), options.Find().SetLimit(int64(api.Limit)).SetProjection(bson.D{{Key: "_id", Value: 1}}).SetMaxTime(maxT).SetComment(comment))
+		// MongoDB has no limit on deleteMany: find the ids first, then delete them. The ids come from the primary, even
+		// when the app reads from secondaries: they are deleted next.
+		cur, err := ar.primaryColl(api.Coll).Find(ctx, flt(), options.Find().SetLimit(int64(api.Limit)).SetProjection(bson.D{{Key: "_id", Value: 1}}).SetMaxTime(maxT).SetComment(comment))
 		if err != nil {
 			return res, err
 		}
@@ -289,7 +309,7 @@ func (h *Host) transaction(ctx context.Context, ar *AppRT, api *model.API, vals 
 			}
 		}
 		return nil, nil
-	}, options.Transaction().SetMaxCommitTime(&maxT))
+	}, options.Transaction().SetMaxCommitTime(&maxT).SetReadPreference(readpref.Primary()))
 	if err == nil {
 		for cn, id := range inserted {
 			ar.pools[cn].Add(id)

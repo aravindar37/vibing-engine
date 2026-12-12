@@ -3,6 +3,7 @@
 package runner
 
 import (
+	"fmt"
 	"sort"
 	"sync"
 
@@ -157,4 +158,50 @@ func (r *Registry) ResetCumulative() {
 	for _, s := range r.all() {
 		s.ResetCum()
 	}
+}
+
+// ValidateSecondary checks that every app that reads from a secondary in the scenario is classified as able to.
+func ValidateSecondary(cfg *config.Config, m *model.Model, sc *config.Scenario) error {
+	used := false
+	for _, ov := range sc.Apps {
+		if ov.SecondaryReads != "" {
+			used = true
+		}
+	}
+	if !used {
+		return nil
+	}
+	cl, err := cfg.Secondary()
+	if err != nil {
+		return err
+	}
+	if cl == nil {
+		return fmt.Errorf("the scenario uses secondary_reads but the configuration has no secondary_reads classification file")
+	}
+	if _, err := cfg.ReadMode(sc); err != nil {
+		return err
+	}
+	ids := make([]string, 0, len(sc.Apps))
+	for id := range sc.Apps {
+		ids = append(ids, id)
+	}
+	sort.Strings(ids)
+	for _, id := range ids {
+		scope := sc.Apps[id].SecondaryReads
+		if scope == "" {
+			continue
+		}
+		a := m.ByID[id]
+		if a == nil {
+			return fmt.Errorf("secondary_reads: unknown app %s", id)
+		}
+		ids := make([]string, len(a.APIs))
+		for i, api := range a.APIs {
+			ids[i] = api.ID
+		}
+		if err := cl.Check(id, a.BP, ids, scope); err != nil {
+			return err
+		}
+	}
+	return nil
 }

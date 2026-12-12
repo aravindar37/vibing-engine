@@ -23,6 +23,7 @@ import (
 	"simengine/internal/gen"
 	"simengine/internal/metrics"
 	"simengine/internal/model"
+	"simengine/internal/secondary"
 	"simengine/internal/seed"
 )
 
@@ -79,6 +80,13 @@ type AppRT struct {
 	openMS                int64
 	warn, lastErr         atomic.Value // string
 	uriSource             atomic.Value // string
+
+	// Secondary reads (see package secondary): scope is "", "url" or "ops"; mode is the read preference. In scope "ops"
+	// secColl holds, for each collection, a handle with that read preference and secOK the endpoints that use it.
+	scope, mode string
+	secColl     map[string]*mongo.Collection
+	secOK       map[string]bool
+	priColl     map[string]*mongo.Collection // scope "url": handles that read from the primary (reads that precede a write)
 }
 
 type Host struct {
@@ -94,6 +102,8 @@ type Host struct {
 	StatsFor func(appID string) *metrics.Stats
 	// URIOverride returns a full URI set in the UI for an app, or "".
 	URIOverride func(appID string) string
+	// Scenario returns the working scenario (a copy); it says which apps read from a secondary. May be nil.
+	Scenario func() *config.Scenario
 
 	limiter chan struct{}
 	seedN   atomic.Uint64
@@ -259,6 +269,19 @@ func (h *Host) Activate(ctx context.Context, appID string) error {
 		ar.state.Store(StateInactive)
 		return err
 	}
+	scope, mode, err := h.readScope(appID)
+	if err != nil {
+		ar.lastErr.Store(err.Error())
+		ar.state.Store(StateInactive)
+		return err
+	}
+	if scope == secondary.ScopeURL {
+		if uri, err = secondary.WithReadPreference(uri, mode); err != nil {
+			ar.lastErr.Store(err.Error())
+			ar.state.Store(StateInactive)
+			return fmt.Errorf("%s: %w", appID, err)
+		}
+	}
 	cl, err := mongo.Connect(ctx, h.clientOptions(appID, uri, ar))
 	if err != nil {
 		ar.lastErr.Store(err.Error())
@@ -274,6 +297,7 @@ func (h *Host) Activate(ctx context.Context, appID string) error {
 		return fmt.Errorf("%s: ping: %w", appID, err)
 	}
 	ar.client, ar.db = cl, cl.Database(ar.App.DB)
+	h.setReadScope(ar, scope, mode)
 	ar.uriSource.Store(src)
 	ar.lastErr.Store("")
 	ar.warn.Store(h.checkManifest(pctx, ar))
@@ -281,6 +305,78 @@ func (h *Host) Activate(ctx context.Context, appID string) error {
 	ar.openMS = time.Since(t0).Milliseconds()
 	ar.state.Store(StateActive)
 	return nil
+}
+
+// readScope says whether the working scenario makes the app read from a secondary, and with which read preference.
+func (h *Host) readScope(appID string) (scope, mode string, err error) {
+	if h.Scenario == nil {
+		return "", "", nil
+	}
+	sc := h.Scenario()
+	if sc == nil {
+		return "", "", nil
+	}
+	scope = sc.Apps[appID].SecondaryReads
+	if scope == secondary.ScopeNone {
+		return "", "", nil
+	}
+	cl, err := h.Cfg.Secondary()
+	if err != nil {
+		return "", "", err
+	}
+	if cl == nil {
+		return "", "", fmt.Errorf("%s: secondary_reads needs the classification file (config secondary_reads)", appID)
+	}
+	if err := cl.Check(appID, h.apps[appID].App.BP, apiIDs(h.apps[appID].App), scope); err != nil {
+		return "", "", err
+	}
+	mode, err = h.Cfg.ReadMode(sc)
+	return scope, mode, err
+}
+
+// setReadScope prepares the collection handles of an app for its scope.
+func (h *Host) setReadScope(ar *AppRT, scope, mode string) {
+	ar.scope, ar.mode, ar.secColl, ar.secOK, ar.priColl = scope, mode, nil, nil, nil
+	switch scope {
+	case secondary.ScopeURL:
+		ar.priColl = map[string]*mongo.Collection{}
+		for _, c := range ar.App.Colls {
+			ar.priColl[c] = ar.db.Collection(c, options.Collection().SetReadPreference(readpref.Primary()))
+		}
+	case secondary.ScopeOps:
+		cl, _ := h.Cfg.Secondary()
+		rp := readPrefOf(mode)
+		ar.secColl, ar.secOK = map[string]*mongo.Collection{}, map[string]bool{}
+		for _, c := range ar.App.Colls {
+			ar.secColl[c] = ar.db.Collection(c, options.Collection().SetReadPreference(rp))
+		}
+		for _, api := range ar.App.APIs {
+			if api.Read && cl.OpOK(ar.App.BP, api.ID) {
+				ar.secOK[api.ID] = true
+			}
+		}
+	}
+}
+
+func apiIDs(a *model.App) []string {
+	ids := make([]string, len(a.APIs))
+	for i, api := range a.APIs {
+		ids[i] = api.ID
+	}
+	return ids
+}
+
+// readPrefOf is the driver's read preference for a mode that ValidMode accepted.
+func readPrefOf(mode string) *readpref.ReadPref {
+	switch mode {
+	case "secondary":
+		return readpref.Secondary()
+	case "primaryPreferred":
+		return readpref.PrimaryPreferred()
+	case "nearest":
+		return readpref.Nearest()
+	}
+	return readpref.SecondaryPreferred()
 }
 
 // checkManifest compares the seed manifest of the app database with the engine's anchor and scale.
@@ -346,13 +442,21 @@ type AppInfo struct {
 	URISource     string `json:"uriSource"`
 	OpenMS        int64  `json:"openMs"`
 	Inflight      int64  `json:"inflight"`
+	ReadPref      string `json:"readPref,omitempty"` // "url:secondaryPreferred", "ops:secondaryPreferred" or empty (primary)
 }
 
 func (h *Host) Info(appID string) AppInfo {
 	ar := h.apps[appID]
 	return AppInfo{State: stateName[ar.state.Load()], ConnsOpen: ar.connsOpen.Load(), ConnsInUse: ar.connsInUse.Load(),
 		CheckoutFails: ar.checkoutFails.Load(), Warn: ar.warn.Load().(string), LastErr: ar.lastErr.Load().(string),
-		URISource: ar.uriSource.Load().(string), OpenMS: ar.openMS, Inflight: ar.inflight.Load()}
+		URISource: ar.uriSource.Load().(string), OpenMS: ar.openMS, Inflight: ar.inflight.Load(), ReadPref: readPrefLabel(ar)}
+}
+
+func readPrefLabel(ar *AppRT) string {
+	if ar.scope == "" {
+		return ""
+	}
+	return ar.scope + ":" + ar.mode
 }
 
 func (h *Host) IsActive(appID string) bool { return h.apps[appID].state.Load() == StateActive }
