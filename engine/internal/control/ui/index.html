@@ -1,0 +1,408 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atlas Load Simulator</title>
+<style>
+:root{--bg:#f6f7f9;--panel:#fff;--ink:#16202a;--muted:#617080;--line:#dde2e8;--accent:#0b6b4f;--accent2:#e8f3ef;--warn:#b45309;--warnbg:#fef3c7;--bad:#b42318;--badbg:#fee4e2;--ok:#067647;--blue:#1d5fd1;--chip:#eef1f4;--shadow:0 1px 2px rgba(16,24,40,.06)}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]){--bg:#0f1418;--panel:#171d23;--ink:#e6ebf0;--muted:#8d9aa8;--line:#2a333c;--accent:#3ecf9b;--accent2:#14302a;--warn:#fbbf24;--warnbg:#3a2e0e;--bad:#f97066;--badbg:#3b1512;--ok:#47cd89;--blue:#7ba7f5;--chip:#212a32;--shadow:none}}
+:root[data-theme=dark]{--bg:#0f1418;--panel:#171d23;--ink:#e6ebf0;--muted:#8d9aa8;--line:#2a333c;--accent:#3ecf9b;--accent2:#14302a;--warn:#fbbf24;--warnbg:#3a2e0e;--bad:#f97066;--badbg:#3b1512;--ok:#47cd89;--blue:#7ba7f5;--chip:#212a32;--shadow:none}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif}
+header{position:sticky;top:0;z-index:20;background:var(--panel);border-bottom:1px solid var(--line);padding:10px 16px;display:flex;flex-wrap:wrap;gap:10px 18px;align-items:center}
+header h1{font-size:16px;margin:0 8px 0 0}
+.chip{background:var(--chip);border-radius:999px;padding:3px 10px;font-size:12.5px;white-space:nowrap}
+.chip b{font-weight:650}
+.chip.warn{background:var(--warnbg);color:var(--warn)}
+.chip.bad{background:var(--badbg);color:var(--bad)}
+.chip.ok{background:var(--accent2);color:var(--ok)}
+nav{display:flex;gap:2px;padding:0 16px;background:var(--panel);border-bottom:1px solid var(--line);overflow-x:auto}
+nav button{background:none;border:0;border-bottom:2px solid transparent;color:var(--muted);padding:10px 14px;font:inherit;cursor:pointer;white-space:nowrap}
+nav button.on{color:var(--ink);border-bottom-color:var(--accent);font-weight:600}
+main{padding:16px;max-width:1500px;margin:0 auto}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:14px;margin-bottom:14px;box-shadow:var(--shadow)}
+h2{font-size:15px;margin:0 0 10px}
+h3{font-size:13px;margin:14px 0 6px;color:var(--muted);text-transform:uppercase;letter-spacing:.04em}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:8px}
+input,select,textarea,button{font:inherit;color:var(--ink)}
+input,select,textarea{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:5px 8px}
+input[type=checkbox]{padding:0}
+input.num{width:80px}
+button.btn{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:5px 12px;cursor:pointer}
+button.btn:hover{border-color:var(--accent)}
+button.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+@media (prefers-color-scheme:dark){:root:not([data-theme=light]) button.primary{color:#06251a}}
+button.danger{color:var(--bad)}
+button:disabled{opacity:.5;cursor:default}
+table{border-collapse:collapse;width:100%}
+th,td{text-align:left;padding:5px 8px;border-bottom:1px solid var(--line);white-space:nowrap}
+th{font-size:12px;color:var(--muted);font-weight:600;position:sticky;top:0;background:var(--panel);cursor:default}
+th.s{cursor:pointer}
+td.r,th.r{text-align:right;font-variant-numeric:tabular-nums}
+tr:hover td{background:var(--accent2)}
+.tablewrap{max-height:62vh;overflow:auto;border:1px solid var(--line);border-radius:6px}
+.tag{display:inline-block;font-size:11.5px;border-radius:4px;padding:0 6px;background:var(--chip);color:var(--muted)}
+.tag.idx{background:var(--accent2);color:var(--ok)}
+.tag.warn{background:var(--warnbg);color:var(--warn)}
+.tag.bad{background:var(--badbg);color:var(--bad)}
+.muted{color:var(--muted)}
+.mono{font-family:ui-monospace,SFMono-Regular,Menlo,monospace;font-size:12.5px}
+.sw{position:relative;display:inline-block;width:34px;height:19px;vertical-align:middle}
+.sw input{opacity:0;width:0;height:0}
+.sw span{position:absolute;inset:0;background:#b4bcc6;border-radius:19px;transition:.15s;cursor:pointer}
+.sw span:before{content:"";position:absolute;height:13px;width:13px;left:3px;top:3px;background:#fff;border-radius:50%;transition:.15s}
+.sw input:checked+span{background:var(--accent)}
+.sw input:checked+span:before{transform:translateX(15px)}
+.sw.sm{transform:scale(.85)}
+.tiles{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px;margin-bottom:12px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:8px;padding:10px 12px}
+.tile .v{font-size:22px;font-weight:650;font-variant-numeric:tabular-nums}
+.tile .l{font-size:12px;color:var(--muted)}
+.tile.bad .v{color:var(--bad)}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+@media(max-width:900px){.grid2{grid-template-columns:1fr}}
+canvas{width:100%;height:170px;display:block}
+#drawer{position:fixed;top:0;right:0;bottom:0;width:min(860px,100%);background:var(--bg);border-left:1px solid var(--line);z-index:30;overflow:auto;padding:14px;box-shadow:-8px 0 24px rgba(0,0,0,.18);display:none}
+#drawer.open{display:block}
+.msg{padding:8px 12px;border-radius:6px;margin-bottom:10px}
+.msg.warn{background:var(--warnbg);color:var(--warn)}
+.msg.bad{background:var(--badbg);color:var(--bad)}
+.msg.ok{background:var(--accent2);color:var(--ok)}
+pre{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:8px;overflow:auto;max-height:240px;font-size:12px;margin:4px 0}
+.bar{height:6px;background:var(--chip);border-radius:3px;overflow:hidden}.bar i{display:block;height:100%;background:var(--accent)}
+.hidden{display:none}
+label.f{font-size:12.5px;color:var(--muted);display:inline-flex;gap:5px;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>Atlas Load Simulator</h1>
+  <span class="chip" id="hApps"></span><span class="chip" id="hTps"></span><span class="chip" id="hConn"></span><span class="chip" id="hRun"></span>
+  <span id="hWarn"></span>
+  <span style="flex:1"></span>
+  <button class="btn" id="themeBtn" title="Toggle dark mode">Theme</button>
+</header>
+<nav id="nav"></nav>
+<main id="main"></main>
+<div id="drawer"></div>
+
+<script>
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const esc=s=>String(s??"").replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]));
+const fmt=(n,d=0)=>n==null||isNaN(n)?"-":Number(n).toLocaleString(undefined,{maximumFractionDigits:d,minimumFractionDigits:d});
+const ms=n=>n==null||isNaN(n)?"-":n>=1000?fmt(n/1000,2)+" s":fmt(n,n<10?1:0)+" ms";
+const dur=s=>{s=Math.round(s);const m=Math.floor(s/60);return m?m+"m "+String(s%60).padStart(2,"0")+"s":s+"s"};
+let TOKEN=localStorage.getItem("simtoken")||"";
+async function api(path,opt={}){
+  const o={method:opt.method||"GET",headers:{}};
+  if(TOKEN)o.headers.Authorization="Bearer "+TOKEN;
+  if(opt.body!==undefined){o.headers["Content-Type"]=opt.raw?"text/plain":"application/json";o.body=opt.raw?opt.body:JSON.stringify(opt.body)}
+  const r=await fetch("/api"+path,o);
+  if(r.status===401){const t=prompt("Control plane token");if(t){TOKEN=t;localStorage.setItem("simtoken",t);return api(path,opt)}throw new Error("unauthorized")}
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(j.error||("HTTP "+r.status));
+  return j;
+}
+const toast=(m,k="ok")=>{const d=document.createElement("div");d.className="msg "+k;d.style.cssText="position:fixed;bottom:16px;left:50%;transform:translateX(-50%);z-index:50;max-width:80vw";d.textContent=m;document.body.appendChild(d);setTimeout(()=>d.remove(),k==="bad"?6000:2200)};
+const guard=f=>async(...a)=>{try{return await f(...a)}catch(e){toast(e.message,"bad")}};
+
+// theme
+(()=>{const t=localStorage.getItem("simtheme");if(t)document.documentElement.dataset.theme=t;
+$("#themeBtn").onclick=()=>{const cur=document.documentElement.dataset.theme||(matchMedia("(prefers-color-scheme:dark)").matches?"dark":"light");const n=cur==="dark"?"light":"dark";document.documentElement.dataset.theme=n;localStorage.setItem("simtheme",n)}})();
+
+// ---------- header
+let OV={};
+async function refreshHeader(){
+  try{OV=await api("/overview")}catch(e){return}
+  $("#hApps").innerHTML=`<b>${OV.activeApps}</b> active apps <span class="muted">(${OV.onApps} ON of ${OV.apps})</span>`;
+  $("#hTps").innerHTML=`expected <b>${fmt(OV.expectedTps)}</b> req/s <span class="muted">at ×${OV.maxMultiplier}</span>`;
+  $("#hConn").innerHTML="connections "+OV.clusters.map(c=>`<b>${c.plannedConns}</b>/${c.limit}${c.openConns?` <span class="muted">(${c.openConns} open)</span>`:""}`).join(" · ");
+  const r=$("#hRun");r.textContent=OV.run==="idle"?"idle":"run: "+OV.run;r.className="chip "+(OV.run==="running"?"ok":OV.run==="idle"?"":"warn");
+  $("#hWarn").innerHTML=(OV.stub?'<span class="chip warn">STUB: no MongoDB calls</span> ':"")+OV.warnings.map(w=>`<span class="chip warn">${esc(w)}</span>`).join(" ");
+}
+setInterval(refreshHeader,3000);
+
+// ---------- navigation
+const TABS=["Apps","Scenario","Clusters","Run","Results"];
+let TAB=location.hash.slice(1)||"Apps";
+function renderNav(){$("#nav").innerHTML=TABS.map(t=>`<button class="${t===TAB?"on":""}" data-t="${t}">${t}</button>`).join("");
+$$("#nav button").forEach(b=>b.onclick=()=>go(b.dataset.t))}
+function go(t){TAB=t;location.hash=t;renderNav();clearInterval(TIMER);({Apps:viewApps,Scenario:viewScenario,Clusters:viewClusters,Run:viewRun,Results:viewResults}[t])()}
+let TIMER=null;
+
+// ---------- Apps
+let APPS=[],SEL=new Set(),FIL={q:"",group:"",complexity:"",index:"",batch:"",size:"",cluster:"",on:""},SORT={k:"id",d:1};
+async function viewApps(){
+  $("#main").innerHTML=`<div class="panel">
+   <div class="row">
+    <input id="fq" placeholder="Search apps" style="min-width:200px">
+    <select id="fgroup"><option value="">All groups</option></select>
+    <select id="fcx"><option value="">Complexity</option><option>simple</option><option>medium</option></select>
+    <select id="fidx"><option value="">Index profile</option><option>indexed</option><option>unindexed</option></select>
+    <select id="fbatch"><option value="">Both batches</option><option value="1">Batch 1 (app-0001 to 0300)</option><option value="2">Batch 2 (app-0301 to 0600)</option></select>
+    <select id="fsize"><option value="">Size</option><option>XS</option><option>S</option><option>M</option><option>L</option><option>XL</option></select>
+    <select id="fcl"><option value="">All clusters</option></select>
+    <select id="fon"><option value="">ON and OFF</option><option value="on">ON only</option><option value="off">OFF only</option></select>
+    <span class="muted" id="fcount"></span>
+   </div>
+   <div class="row">
+    <button class="btn" id="bAll">Select shown</button><button class="btn" id="bNone">Clear selection</button>
+    <span class="muted" id="selCount"></span>
+    <button class="btn primary" data-a="enable">Switch selected ON</button>
+    <button class="btn" data-a="disable">Switch selected OFF</button>
+    <button class="btn" data-a="default">Reset to default</button>
+    <button class="btn" id="bTps">Set tps…</button>
+    <button class="btn" id="bMul">Multiply tps…</button>
+    <button class="btn" id="bFirst">Only first N of selection…</button>
+    <span class="muted">default: 1 tps per API; ON = the 100 apps flagged in the definitions</span>
+   </div>
+   <div class="tablewrap"><table id="tbl"><thead></thead><tbody></tbody></table></div>
+  </div>`;
+  await loadApps();
+  const groups=[...new Set(APPS.map(a=>a.group))].sort(), cls=[...new Set(APPS.map(a=>a.cluster))].sort();
+  $("#fgroup").innerHTML+=groups.map(g=>`<option>${esc(g)}</option>`).join("");
+  $("#fcl").innerHTML+=cls.map(g=>`<option>${esc(g)}</option>`).join("");
+  const map={fq:"q",fgroup:"group",fcx:"complexity",fidx:"index",fbatch:"batch",fsize:"size",fcl:"cluster",fon:"on"};
+  for(const [id,k] of Object.entries(map)){const el=$("#"+id);el.value=FIL[k];el.oninput=()=>{FIL[k]=el.value;drawApps()}}
+  $("#bAll").onclick=()=>{shown().forEach(a=>SEL.add(a.id));drawApps()};
+  $("#bNone").onclick=()=>{SEL.clear();drawApps()};
+  $$("[data-a]").forEach(b=>b.onclick=guard(()=>bulk(b.dataset.a)));
+  $("#bTps").onclick=guard(async()=>{const v=prompt("tps for every API of the selected apps (0 stops them)","1");if(v===null)return;await bulk("set_tps",{tps:parseFloat(v)})});
+  $("#bMul").onclick=guard(async()=>{const v=prompt("multiply the tps of every API of the selected apps by","2");if(v===null)return;await bulk("multiply_tps",{factor:parseFloat(v)})});
+  $("#bFirst").onclick=guard(async()=>{const v=prompt("Switch the first N of the selected apps ON and the rest of the selection OFF. N =","50");if(v===null)return;await bulk("first_n",{n:parseInt(v)})});
+  drawApps();
+  TIMER=setInterval(()=>loadApps().then(drawApps),4000);
+}
+async function loadApps(){APPS=await api("/apps");refreshHeader()}
+function shown(){const f=FIL,q=f.q.toLowerCase();return APPS.filter(a=>(!q||(a.id+" "+a.name+" "+a.category).toLowerCase().includes(q))&&(!f.group||a.group===f.group)&&(!f.complexity||a.complexity===f.complexity)&&(!f.index||a.index===f.index)&&(!f.batch||String(a.batch)===f.batch)&&(!f.size||a.size===f.size)&&(!f.cluster||a.cluster===f.cluster)&&(!f.on||(f.on==="on")===a.on))}
+async function bulk(action,extra={}){
+  const ids=[...SEL];if(!ids.length){toast("Select apps first","warn");return}
+  const r=await api("/bulk",{method:"POST",body:{filter:{ids},action,...extra}});toast(r.changed+" apps changed");SEL.clear();await loadApps();drawApps()}
+function drawApps(){
+  if(!$("#tbl"))return;
+  const cols=[["","",0],["ON","on"],["App","id"],["Name","name"],["Category","category"],["Cx","complexity"],["Index","index"],["Size","size"],["Cluster","cluster"],["APIs","apis","r"],["tps","tps","r"],["Docs","docs","r"],["Pool","pool"]];
+  $("#tbl thead").innerHTML="<tr>"+cols.map(c=>`<th class="s ${c[2]||""}" data-k="${c[1]}">${c[0]}${SORT.k===c[1]?(SORT.d>0?" ▲":" ▼"):""}</th>`).join("")+"</tr>";
+  $$("#tbl th.s").forEach(th=>th.onclick=()=>{const k=th.dataset.k;if(!k)return;SORT.d=SORT.k===k?-SORT.d:1;SORT.k=k;drawApps()});
+  const rows=shown().sort((a,b)=>{const x=a[SORT.k],y=b[SORT.k];return (x>y?1:x<y?-1:0)*SORT.d});
+  $("#tbl tbody").innerHTML=rows.map(a=>`<tr data-id="${a.id}">
+    <td><input type="checkbox" class="sel" ${SEL.has(a.id)?"checked":""}></td>
+    <td><label class="sw sm"><input type="checkbox" class="tog" ${a.on?"checked":""}><span></span></label></td>
+    <td class="mono">${a.id}</td><td><a href="#" class="open">${esc(a.name)}</a>${a.overridden?' <span class="tag">changed</span>':""}${a.hasUriOverride?' <span class="tag">own URL</span>':""}</td>
+    <td class="muted">${esc(a.category)}</td><td>${a.complexity}</td><td><span class="tag ${a.index==="indexed"?"idx":""}">${a.index}</span></td><td>${a.size}</td><td class="muted">${esc(a.cluster)}</td>
+    <td class="r">${a.apis}</td><td class="r">${fmt(a.tps,1)}</td><td class="r">${fmt(a.docs)}</td>
+    <td>${a.pool==="active"?`<span class="tag idx">active</span> ${a.conns}`:a.pool==="-"?"":`<span class="tag ${a.err?"bad":""}">${a.pool}</span>`}${a.on&&!a.active?' <span class="tag warn">0 tps</span>':""}${a.warn?` <span class="tag warn" title="${esc(a.warn)}">!</span>`:""}</td></tr>`).join("");
+  $$("#tbl tbody tr").forEach(tr=>{const id=tr.dataset.id;
+    $(".sel",tr).onchange=e=>{e.target.checked?SEL.add(id):SEL.delete(id);$("#selCount").textContent=SEL.size+" selected"};
+    $(".tog",tr).onchange=guard(async e=>{await api("/apps/"+id,{method:"PUT",body:{enabled:e.target.checked}});await loadApps();drawApps()});
+    $(".open",tr).onclick=e=>{e.preventDefault();openApp(id)}});
+  $("#fcount").textContent=rows.length+" of "+APPS.length+" apps";$("#selCount").textContent=SEL.size+" selected";
+}
+
+// ---------- App detail drawer
+async function openApp(id){
+  const d=await api("/apps/"+id),a=d.app,dr=$("#drawer");dr.classList.add("open");
+  const c=d.connection;
+  dr.innerHTML=`<div class="row"><h2 style="margin:0">${esc(a.name)} <span class="mono muted">${a.id}</span></h2><span style="flex:1"></span><button class="btn" id="dClose">Close</button></div>
+  <div class="panel"><div class="row"><label class="sw"><input type="checkbox" id="dOn" ${a.on?"checked":""}><span></span></label><b>${a.on?"ON":"OFF"}</b>
+    <span class="tag">${esc(a.category)}</span><span class="tag">${a.complexity}</span><span class="tag ${a.index==="indexed"?"idx":""}">${a.index}</span><span class="tag">size ${a.size}</span><span class="tag">${esc(a.cluster)}</span>
+    <button class="btn" id="dDef">Default (${a.defaultOn?"ON":"OFF"})</button></div>
+    <div class="muted">database <span class="mono">${esc(d.db)}</span> · vocabulary ${esc((d.vocab||[]).join(", "))}</div></div>
+  <div class="panel"><h2>Connection</h2>
+    <div class="row"><span class="muted">URL in use</span> <span class="mono">${esc(c.uri||c.error||"(runs without MongoDB)")}</span> <span class="tag">${esc(c.source||"")}</span></div>
+    ${c.info&&c.info.warn?`<div class="msg warn">${esc(c.info.warn)}</div>`:""}${c.info&&c.info.lastErr?`<div class="msg bad">${esc(c.info.lastErr)}</div>`:""}
+    <div class="row"><input id="dUri" type="password" placeholder="Paste a full URL for this app (write-only)" style="flex:1;min-width:260px" autocomplete="off">
+      <button class="btn" id="dUriSave">Save URL</button><button class="btn" id="dUriClr" ${c.override?"":"disabled"}>Remove override</button><button class="btn primary" id="dTest">Test</button></div>
+    <div id="dTestOut"></div></div>
+  <div class="panel"><h2>Collections</h2><table><tr><th>Name</th><th class="r">Documents</th><th>Indexes</th></tr>${d.collections.map(x=>`<tr><td class="mono">${x.name}</td><td class="r">${fmt(x.docs)}</td><td class="mono muted">${(x.indexes||[]).map(i=>"{"+i+"}").join(" ")||(a.index==="indexed"?"":"_id only")}</td></tr>`).join("")}</table></div>
+  <div class="panel"><h2>APIs (${d.apis.length})</h2>
+    <div class="row"><span class="muted">tps default 1. 0 stops an API; an app whose APIs are all at 0 gets no connection pool.</span></div>
+    <div class="tablewrap"><table><tr><th>on</th><th>Method</th><th>Path</th><th>Op</th><th>Coll</th><th>Cost</th><th>Plan</th><th>tps</th><th>Arrival</th><th></th></tr>
+    ${d.apis.map(x=>`<tr data-id="${x.ID}"><td><input type="checkbox" class="aen" ${x.Enabled?"checked":""}></td><td><span class="tag">${x.Method}</span></td><td class="mono">${esc(x.Path.replace("/apps/"+a.id,""))}</td><td>${x.Op}</td><td class="mono">${x.Coll}</td><td>${x.Cost}</td><td class="mono muted">${x.Plan}</td>
+      <td><input class="num atps" type="number" min="0" step="0.5" value="${x.TPS}"></td>
+      <td><select class="aarr"><option ${x.Arrival==="constant"?"selected":""}>constant</option><option ${x.Arrival==="poisson"?"selected":""}>poisson</option></select></td>
+      <td><a href="#" class="aq">query</a></td></tr><tr class="hidden q"><td colspan="10"><pre>${esc(JSON.stringify(JSON.parse(x.Spec),null,1))}</pre><div class="muted mono">params: ${(x.Params||[]).map(p=>p.name+" ("+p.where+(p.optional?", optional":"")+") = "+p.gen).join(" · ")}</div></td></tr>`).join("")}
+    </table></div></div>`;
+  $("#dClose").onclick=()=>{dr.classList.remove("open");loadApps().then(drawApps)};
+  $("#dOn").onchange=guard(async e=>{await api("/apps/"+id,{method:"PUT",body:{enabled:e.target.checked}});openApp(id)});
+  $("#dDef").onclick=guard(async()=>{await api("/apps/"+id,{method:"PUT",body:{enabled:null}});openApp(id)});
+  $("#dUriSave").onclick=guard(async()=>{const v=$("#dUri").value.trim();if(!v)return;await api("/apps/"+id,{method:"PUT",body:{uri:v}});toast("URL saved");openApp(id)});
+  $("#dUriClr").onclick=guard(async()=>{await api("/apps/"+id,{method:"PUT",body:{uri:""}});openApp(id)});
+  $("#dTest").onclick=guard(async()=>{$("#dTestOut").innerHTML='<span class="muted">testing…</span>';const r=await api("/apps/"+id+"/test",{method:"POST"});
+    $("#dTestOut").innerHTML=r.ok?`<div class="msg ok">ping ${r.pingMs} ms · read ${r.readMs} ms from ${esc(r.readCollection)} (${r.foundDocument?"document found":"empty"}) · ${esc(r.uri)}</div>${r.manifestWarning?`<div class="msg warn">${esc(r.manifestWarning)}</div>`:""}`:`<div class="msg bad">${esc(r.error)}</div>`});
+  $$("tr[data-id]",dr).forEach(tr=>{const aid=tr.dataset.id,put=guard(async b=>{await api(`/apis/${id}/${aid}`,{method:"PUT",body:b});refreshHeader()});
+    $(".aen",tr).onchange=e=>put({enabled:e.target.checked});
+    $(".atps",tr).onchange=e=>put({tps:parseFloat(e.target.value)});
+    $(".aarr",tr).onchange=e=>put({arrival:e.target.value});
+    $(".aq",tr).onclick=e=>{e.preventDefault();tr.nextElementSibling.classList.toggle("hidden")}});
+}
+
+// ---------- Scenario
+async function viewScenario(){
+  const [sc,list]=await Promise.all([api("/scenario"),api("/scenarios")]);
+  const steps=sc.steps||[];
+  $("#main").innerHTML=`<div class="grid2"><div class="panel"><h2>Working scenario</h2>
+   <p class="muted">The working scenario is what a run uses, and edits apply live to a run in progress. App switches and per-API tps are edited on the Apps screen (${sc.appOverrides} app and ${sc.apiOverrides} API overrides now).</p>
+   <div class="row"><label class="f">Name <input id="sName" value="${esc(sc.name)}"></label></div>
+   <div class="row"><label class="f">Profile <select id="sProf"><option value="steady">steady</option><option value="ramp">ramp</option><option value="step">step</option></select></label>
+    <label class="f">Multiplier <input class="num" id="sMul" type="number" min="0" step="0.5" value="${sc.multiplier}"></label>
+    <label class="f">Arrivals <select id="sArr"><option>constant</option><option>poisson</option></select></label></div>
+   <div class="row"><label class="f">Warm-up <input class="num" id="sWarm" value="${sc.warmup}"></label><label class="f">Duration <input class="num" id="sDur" value="${sc.duration}"></label><label class="f" id="rampF">Ramp <input class="num" id="sRamp" value="${sc.ramp}"></label></div>
+   <div id="stepsBox"><h3>Steps (multiplier, hold)</h3><div id="steps"></div><button class="btn" id="addStep">Add step</button></div>
+   <div class="row" style="margin-top:12px"><button class="btn primary" id="sSave">Apply</button><button class="btn" id="sSaveAs">Save as…</button><button class="btn danger" id="sReset">Reset all app and API overrides</button></div>
+   <p class="muted">Durations: 30s, 5m, 1h. Steady: warm-up then duration at the multiplier. Ramp: 0 to the multiplier over the ramp time, then hold until the duration ends. Step: each step holds its time (the duration is ignored). 1 = the default 1 tps; 5 = five times the default.</p></div>
+  <div class="panel"><h2>Saved scenarios</h2>
+   <table>${list.map(s=>`<tr><td><b>${esc(s.name)}</b></td><td class="muted">${s.profile} ×${s.multiplier} · ${s.appOverrides} apps / ${s.apiOverrides} APIs overridden</td><td><button class="btn ld" data-n="${esc(s.name)}">Load</button> <a class="btn" style="text-decoration:none;padding:5px 10px" href="/api/scenarios/${encodeURIComponent(s.name)}/yaml${TOKEN?"?token="+TOKEN:""}">YAML</a> <button class="btn danger dl" data-n="${esc(s.name)}">Delete</button></td></tr>`).join("")||'<tr><td class="muted">none yet</td></tr>'}</table>
+   <h3>Import YAML</h3><textarea id="yaml" rows="9" style="width:100%" class="mono" placeholder="name: soak-test
+duration: 30m
+warmup: 2m
+profile: steady
+multiplier: 1
+apps:
+  app-0269: {enabled: true}
+apis:
+  app-0007.cards_per_assignee: {tps: 5}"></textarea>
+   <div class="row"><button class="btn primary" id="yImp">Import and load</button><a class="btn" style="text-decoration:none;padding:5px 12px" href="/api/scenario/yaml${TOKEN?"?token="+TOKEN:""}">Export working scenario</a></div></div></div>`;
+  $("#sProf").value=sc.profile;$("#sArr").value=sc.arrival||"constant";
+  const drawSteps=()=>{$("#steps").innerHTML=steps.map((s,i)=>`<div class="row"><input class="num st-m" data-i="${i}" type="number" step="0.5" value="${s.multiplier}"> × for <input class="num st-h" data-i="${i}" value="${s.hold}"><button class="btn danger st-x" data-i="${i}">×</button></div>`).join("");
+    $$(".st-m").forEach(e=>e.onchange=()=>steps[e.dataset.i].multiplier=parseFloat(e.value));$$(".st-h").forEach(e=>e.onchange=()=>steps[e.dataset.i].hold=e.value);$$(".st-x").forEach(e=>e.onclick=()=>{steps.splice(e.dataset.i,1);drawSteps()})};
+  const vis=()=>{const p=$("#sProf").value;$("#stepsBox").classList.toggle("hidden",p!=="step");$("#rampF").classList.toggle("hidden",p!=="ramp")};
+  $("#sProf").onchange=vis;vis();drawSteps();
+  $("#addStep").onclick=()=>{steps.push({multiplier:1,hold:"2m"});drawSteps()};
+  const body=()=>({name:$("#sName").value,profile:$("#sProf").value,multiplier:parseFloat($("#sMul").value),arrival:$("#sArr").value,warmup:$("#sWarm").value,duration:$("#sDur").value,ramp:$("#sRamp").value,steps});
+  $("#sSave").onclick=guard(async()=>{await api("/scenario",{method:"PUT",body:body()});toast("Applied");refreshHeader()});
+  $("#sSaveAs").onclick=guard(async()=>{const n=prompt("Save the working scenario as",$("#sName").value);if(!n)return;await api("/scenario",{method:"PUT",body:body()});await api("/scenarios",{method:"POST",body:{name:n}});viewScenario()});
+  $("#sReset").onclick=guard(async()=>{if(!confirm("Remove all app switch and per-API tps changes?"))return;await api("/scenario/reset",{method:"POST"});toast("Overrides cleared");viewScenario();refreshHeader()});
+  $$(".ld").forEach(b=>b.onclick=guard(async()=>{await api("/scenarios/"+encodeURIComponent(b.dataset.n)+"/load",{method:"POST"});viewScenario();refreshHeader()}));
+  $$(".dl").forEach(b=>b.onclick=guard(async()=>{if(confirm("Delete "+b.dataset.n+"?")){await api("/scenarios/"+encodeURIComponent(b.dataset.n),{method:"DELETE"});viewScenario()}}));
+  $("#yImp").onclick=guard(async()=>{await api("/scenarios/import?load=1",{method:"POST",body:$("#yaml").value,raw:true});toast("Imported");viewScenario();refreshHeader()});
+}
+
+// ---------- Clusters
+async function viewClusters(){
+  const d=await api("/clusters");let cl=d.clusters.map(c=>({...c,uri:"",monitorUri:""})),rules=d.rules||[];
+  const draw=()=>{$("#main").innerHTML=`<div class="panel"><h2>Clusters</h2><p class="muted">The URL is write-only: leave a field empty to keep the stored value. Use {user} {pass} {app} {db} in a template when each app has its own database user (credentials file); a complete URL means every app uses that user. The tier sets the default connection limit (M10 1,500, M20 3,000, M30 3,000).</p>
+   <div class="tablewrap"><table><tr><th>Id</th><th>Name</th><th>Tier</th><th>Limit</th><th>URL / template</th><th>Monitor URL</th><th class="r">Apps</th><th></th></tr>
+   ${cl.map((c,i)=>`<tr><td><input data-i="${i}" data-f="id" value="${esc(c.id)}" size="10"></td><td><input data-i="${i}" data-f="name" value="${esc(c.name)}" size="14"></td>
+     <td><select data-i="${i}" data-f="tier">${["M10","M20","M30","M40"].map(t=>`<option ${c.tier===t?"selected":""}>${t}</option>`).join("")}</select></td>
+     <td><input class="num" type="number" data-i="${i}" data-f="connLimit" value="${c.connLimit||""}" placeholder="${c.limit}"></td>
+     <td><input type="password" autocomplete="off" data-i="${i}" data-f="uri" placeholder="${c.hasUri?esc(c.uriMasked)+" (set)":"not set"}" size="42"></td>
+     <td><input type="password" autocomplete="off" data-i="${i}" data-f="monitorUri" placeholder="${c.hasMonitorUri?"(set)":"optional"}" size="22"></td><td class="r">${c.apps||""}</td><td><button class="btn danger" data-x="${i}">×</button></td></tr>`).join("")}</table></div>
+   <div class="row" style="margin-top:8px"><button class="btn" id="addC">Add cluster</button></div>
+   <h3>Which apps run on which cluster</h3><p class="muted">Rules apply in order; apps without a rule use the first cluster. Selectors: all, default, xl, cat:crm, idx:indexed, app-0001..app-0200, -app-0007.</p>
+   ${rules.map((r,i)=>`<div class="row"><input data-r="${i}" data-f="apps" value="${esc(r.apps)}" size="34"> → <select data-r="${i}" data-f="cluster">${cl.map(c=>`<option ${r.cluster===c.id?"selected":""}>${esc(c.id)}</option>`).join("")}</select><button class="btn danger" data-rx="${i}">×</button></div>`).join("")}
+   <div class="row"><button class="btn" id="addR">Add rule</button></div>
+   <div class="row" style="margin-top:12px"><button class="btn primary" id="saveC">Save clusters</button></div></div>`;
+   $$("[data-i]").forEach(e=>e.onchange=()=>{const v=e.dataset.f==="connLimit"?parseInt(e.value)||0:e.value;cl[e.dataset.i][e.dataset.f]=v});
+   $$("[data-r]").forEach(e=>e.onchange=()=>rules[e.dataset.r][e.dataset.f]=e.value);
+   $$("[data-x]").forEach(b=>b.onclick=()=>{cl.splice(b.dataset.x,1);draw()});$$("[data-rx]").forEach(b=>b.onclick=()=>{rules.splice(b.dataset.rx,1);draw()});
+   $("#addC").onclick=()=>{cl.push({id:"cluster-"+(cl.length+1),name:"",tier:"M10",uri:"",monitorUri:""});draw()};
+   $("#addR").onclick=()=>{rules.push({apps:"all",cluster:cl[0].id});draw()};
+   $("#saveC").onclick=guard(async()=>{const r=await api("/clusters",{method:"PUT",body:{clusters:cl.map(c=>({id:c.id,name:c.name,tier:c.tier,connLimit:c.connLimit||0,uri:c.uri,monitorUri:c.monitorUri,atlasProcesses:c.atlasProcesses})),rules}});toast("Saved");viewClusters();refreshHeader()})};
+  draw();
+}
+
+// ---------- Run
+function chart(cv,series,opts={}){
+  const dpr=devicePixelRatio||1,w=cv.clientWidth,h=cv.clientHeight;cv.width=w*dpr;cv.height=h*dpr;const g=cv.getContext("2d");g.scale(dpr,dpr);g.clearRect(0,0,w,h);
+  const st=getComputedStyle(document.body),ink=st.getPropertyValue("--muted")||"#888",line=st.getPropertyValue("--line")||"#ddd";
+  const colors=["#1d9a6c","#3b82f6","#e08a1e","#b42318"];const pad={l:44,r:8,t:8,b:18};
+  const pts=series[0].data;if(!pts.length){g.fillStyle=ink;g.fillText("no data yet",pad.l,h/2);return}
+  let max=0;series.forEach(s=>s.data.forEach(p=>{if(p[1]>max)max=p[1]}));max=max*1.1||1;const x0=pts[0][0],x1=pts[pts.length-1][0]||1;
+  g.strokeStyle=line;g.fillStyle=ink;g.font="11px sans-serif";g.lineWidth=1;
+  for(let i=0;i<=3;i++){const y=pad.t+(h-pad.t-pad.b)*i/3;g.beginPath();g.moveTo(pad.l,y);g.lineTo(w-pad.r,y);g.stroke();g.fillText(fmt(max*(1-i/3),max<10?1:0),2,y+4)}
+  series.forEach((s,k)=>{g.strokeStyle=colors[k%4];g.lineWidth=1.6;g.beginPath();s.data.forEach((p,i)=>{const x=pad.l+(w-pad.l-pad.r)*(p[0]-x0)/Math.max(1,x1-x0),y=pad.t+(h-pad.t-pad.b)*(1-p[1]/max);i?g.lineTo(x,y):g.moveTo(x,y)});g.stroke();g.fillStyle=colors[k%4];g.fillText(s.name,pad.l+8+k*90,pad.t+10)});
+  g.fillStyle=ink;g.fillText(dur(x0),pad.l,h-4);g.fillText(dur(x1),w-pad.r-34,h-4);
+}
+async function viewRun(){
+  $("#main").innerHTML=`<div class="panel"><div class="row"><input id="rName" placeholder="Run name (optional)"><label class="f"><input type="checkbox" id="rOver"> exceed the connection budget</label><label class="f"><input type="checkbox" id="rExp"> run explain checks afterwards</label>
+   <button class="btn primary" id="rStart">Start run</button><button class="btn danger" id="rStop">Stop</button><span id="rInfo" class="muted"></span></div><div id="rMsg"></div></div><div id="live"></div>`;
+  $("#rStart").onclick=guard(async()=>{const r=await api("/run/start",{method:"POST",body:{name:$("#rName").value,override:$("#rOver").checked,explain:$("#rExp").checked}});toast("Started "+r.id);poll()});
+  $("#rStop").onclick=guard(async()=>{await api("/run/stop",{method:"POST"});toast("Stopping")});
+  await poll();TIMER=setInterval(poll,1500);
+}
+async function poll(){
+  if(!$("#live"))return;const s=await api("/run");refreshHeader();
+  const busy=["opening","running","stopping"].includes(s.state);$("#rStart").disabled=busy;$("#rStop").disabled=!busy;
+  if(s.state==="idle"){$("#live").innerHTML='<div class="panel muted">No run yet in this process. Check the header for expected requests per second and planned connections, then start.</div>';return}
+  const r=s.recent,t=s.total,pct=Math.min(100,100*s.elapsed/Math.max(1,s.planned));
+  const tile=(l,v,c="")=>`<div class="tile ${c}"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  $("#rMsg").innerHTML=s.reason?`<div class="msg ${s.state==="running"?"warn":s.state==="done"?"ok":"bad"}">${esc(s.reason)}</div>`:"";
+  $("#rInfo").textContent=s.id;
+  const fl=Object.keys(s.failed||{});
+  $("#live").innerHTML=`<div class="panel"><div class="row"><b>${esc(s.state)}</b><span class="muted">${esc(s.phase)}</span><span class="muted">elapsed ${dur(s.elapsed)} of ${dur(s.planned)}</span><span class="muted">multiplier ×${fmt(s.mult,2)}</span>${s.holding?'<span class="tag warn">held by guard</span>':""}${s.stub?'<span class="tag warn">stub</span>':""}</div><div class="bar"><i style="width:${pct}%"></i></div></div>
+  <div class="tiles">${tile("requests/s (last 5 s)",fmt(r.rps))}${tile("target requests/s",fmt(s.targetTps*s.mult))}${tile("p50",ms(r.p50))}${tile("p95",ms(r.p95))}${tile("p99",ms(r.p99))}${tile("DB time p99",ms(r.dbP99))}
+   ${tile("error rate",fmt(100*r.errRate,2)+"%",r.errRate>.01?"bad":"")}${tile("dropped (total)",fmt(t.dropped),t.dropped?"bad":"")}${tile("generator lag p99",ms(r.lagP99),r.lagP99>200?"bad":"")}${tile("in flight",fmt(s.inflight))}${tile("open connections",fmt(s.conns))}${tile("active apps / loops",s.activeApps+" / "+s.loops)}</div>
+  ${fl.length?`<div class="msg bad">${fl.length} app pool(s) could not open: ${esc(fl.slice(0,3).map(k=>k+": "+s.failed[k]).join(" · "))}${fl.length>3?" …":""}</div>`:""}
+  <div class="grid2"><div class="panel"><h2>Requests per second</h2><canvas id="c1"></canvas></div><div class="panel"><h2>Latency (ms)</h2><canvas id="c2"></canvas></div></div>
+  ${Object.keys(s.clusters||{}).length?`<div class="panel"><h2>Clusters</h2><table><tr><th>Cluster</th><th class="r">requests</th><th class="r">errors</th><th class="r">p50</th><th class="r">p99</th><th class="r">engine conns</th><th>Atlas side (monitor user)</th></tr>
+   ${Object.entries(s.clusters).map(([id,c])=>{const a=(s.atlas||{})[id];return `<tr><td>${esc(id)}</td><td class="r">${fmt(c.req)}</td><td class="r">${fmt(c.err)}</td><td class="r">${ms(c.p50)}</td><td class="r">${ms(c.p99)}</td><td class="r">${c.conns}/${c.limit}</td><td class="muted">${a?`ops/s q ${fmt(a.query)} · ins ${fmt(a.insert)} · upd ${fmt(a.update)} · del ${fmt(a.delete)} · scanned docs/s ${fmt(a.scannedDocs)} · server conns ${a.connections} · queue ${a.queueReaders}/${a.queueWriters} · slow ops ${a.slowOps}`:"waiting for first sample"}</td></tr>`}).join("")}</table></div>`:""}
+  <div class="grid2"><div class="panel"><h2>Slowest APIs (p99)</h2>${topTable(s.top.apis)}</div><div class="panel"><h2>Slowest apps (p99)</h2>${topTable(s.top.apps,true)}</div></div>`;
+  chart($("#c1"),[{name:"req/s",data:s.history.map(p=>[p.t,p.rps])},{name:"in flight",data:s.history.map(p=>[p.t,p.inflight])}]);
+  chart($("#c2"),[{name:"p50",data:s.history.map(p=>[p.t,p.p50])},{name:"p95",data:s.history.map(p=>[p.t,p.p95])},{name:"p99",data:s.history.map(p=>[p.t,p.p99])}]);
+  if(!busy&&s.state!=="opening"){clearInterval(TIMER)}
+}
+function topTable(rows,app){return `<div class="tablewrap" style="max-height:300px"><table><tr><th>${app?"App":"API"}</th><th class="r">requests</th><th class="r">p50</th><th class="r">p99</th><th class="r">db p99</th><th class="r">errors</th></tr>${(rows||[]).map(x=>`<tr><td class="mono">${esc(x.key)}${x.name?` <span class="muted">${esc(x.name)}</span>`:""}</td><td class="r">${fmt(x.req)}</td><td class="r">${ms(x.p50)}</td><td class="r">${ms(x.p99)}</td><td class="r">${ms(x.dbP99)}</td><td class="r">${x.err||""}</td></tr>`).join("")||'<tr><td class="muted">collecting…</td></tr>'}</table></div>`}
+
+// ---------- Results
+let CMP=[];
+async function viewResults(){
+  const runs=await api("/runs");
+  $("#main").innerHTML=`<div class="panel"><h2>Runs</h2><div class="tablewrap" style="max-height:34vh"><table><tr><th></th><th>Run</th><th>State</th><th class="r">Active apps</th><th class="r">Target req/s</th><th class="r">Achieved</th><th class="r">p99</th><th class="r">Errors</th><th class="r">Measured</th></tr>
+  ${runs.map(r=>`<tr><td><input type="checkbox" class="cmp" data-id="${r.id}" ${CMP.includes(r.id)?"checked":""}></td><td><a href="#" class="ro" data-id="${r.id}">${esc(r.id)}</a>${r.stub?' <span class="tag warn">stub</span>':""}</td><td>${r.state}${r.reason?` <span class="muted">${esc(r.reason.slice(0,60))}</span>`:""}</td><td class="r">${r.activeApps}</td><td class="r">${fmt(r.targetTps)}</td><td class="r">${fmt(r.rps)}</td><td class="r">${ms(r.p99)}</td><td class="r">${fmt(100*r.errRate,2)}%</td><td class="r">${dur(r.seconds)}</td></tr>`).join("")||'<tr><td class="muted">no runs yet</td></tr>'}</table></div>
+  <div class="row" style="margin-top:8px"><button class="btn" id="cmpBtn">Compare the two ticked runs</button></div></div><div id="detail"></div>`;
+  $$(".ro").forEach(a=>a.onclick=e=>{e.preventDefault();showRun(a.dataset.id)});
+  $$(".cmp").forEach(c=>c.onchange=()=>{CMP=$$(".cmp:checked").map(x=>x.dataset.id)});
+  $("#cmpBtn").onclick=guard(async()=>{CMP=$$(".cmp:checked").map(x=>x.dataset.id);if(CMP.length!==2){toast("Tick exactly two runs","warn");return}compare(CMP[0],CMP[1])});
+}
+const rowCells=r=>`<td class="r">${fmt(r.req)}</td><td class="r">${fmt(r.rps,1)}</td><td class="r">${ms(r.p50)}</td><td class="r">${ms(r.p95)}</td><td class="r">${ms(r.p99)}</td><td class="r">${ms(r.dbP99)}</td><td class="r">${fmt(100*r.errRate,2)}%</td><td class="r">${r.slow||""}</td><td class="r">${r.dropped||""}</td>`;
+const rowHead=`<th class="r">req</th><th class="r">req/s</th><th class="r">p50</th><th class="r">p95</th><th class="r">p99</th><th class="r">db p99</th><th class="r">err</th><th class="r">slow</th><th class="r">dropped</th>`;
+async function showRun(id){
+  const s=await api("/runs/"+id),g=s.global,tk=TOKEN?"?token="+TOKEN:"";
+  const tile=(l,v)=>`<div class="tile"><div class="v">${v}</div><div class="l">${l}</div></div>`;
+  const dims=Object.keys(s.rollups||{});
+  $("#detail").innerHTML=`<div class="panel"><h2>${esc(s.id)} <span class="tag">${s.state}</span> ${s.stub?'<span class="tag warn">stub</span>':""}</h2>${s.reason?`<div class="msg warn">${esc(s.reason)}</div>`:""}
+   <div class="tiles">${tile("requests",fmt(g.req))}${tile("req/s (target "+fmt(s.targetTps*s.scenario.multiplier)+")",fmt(g.rps,1))}${tile("p50",ms(g.p50))}${tile("p95",ms(g.p95))}${tile("p99",ms(g.p99))}${tile("max",ms(g.max))}${tile("db p99",ms(g.dbP99))}${tile("errors",fmt(100*g.errRate,2)+"%")}${tile("slow (>100ms)",fmt(g.slow))}${tile("dropped",fmt(g.dropped))}${tile("generator lag p99",ms(g.lagP99))}${tile("active apps",s.activeApps)}</div>
+   <div class="row">${["global_1s.csv","cluster_1s.csv","api_5s.csv","requests.ndjson","atlas_samples.csv","summary.json"].map(f=>`<a class="btn" style="text-decoration:none;padding:4px 10px" href="/api/runs/${s.id}/files/${f}${tk}">${f}</a>`).join("")}<button class="btn" id="exBtn">Run explain checks now</button></div>
+   ${Object.keys(g.classes||{}).length?`<div class="msg bad">error classes: ${Object.entries(g.classes).map(([k,v])=>k+" "+v).join(" · ")}</div>`:""}
+   ${s.openErrors?`<div class="msg bad">pools that did not open: ${Object.keys(s.openErrors).length}</div>`:""}
+   <div class="grid2"><div><h3>Requests per second</h3><canvas id="rc1"></canvas></div><div><h3>Latency (ms)</h3><canvas id="rc2"></canvas></div></div></div>
+  <div class="panel"><h2>Roll-ups</h2><div class="row"><select id="dim">${dims.map(d=>`<option>${d}</option>`).join("")}</select></div><div class="tablewrap" style="max-height:40vh"><table id="roll"></table></div></div>
+  <div class="panel"><h2>Slowest query shapes (p99)</h2><div class="tablewrap" style="max-height:34vh"><table><tr><th>Shape</th><th>Op</th><th>Coll</th><th class="r">APIs</th>${rowHead}</tr>${s.shapes.slice(0,25).map(x=>`<tr><td class="mono">${x.shape}</td><td>${x.op}</td><td class="mono">${x.coll}</td><td class="r">${x.apis}</td>${rowCells(x)}</tr>`).join("")}</table></div></div>
+  <div class="panel"><h2>Apps (report card)</h2><div class="tablewrap"><table id="appsT"></table></div></div>
+  <div class="panel"><h2>Slowest APIs</h2><div class="tablewrap" style="max-height:40vh"><table><tr><th>API</th><th>Op</th><th>Idx</th><th>Plan</th><th class="r">target tps</th>${rowHead}</tr>${[...s.apis].sort((a,b)=>b.p99-a.p99).slice(0,40).map(x=>`<tr><td class="mono">${x.app}.${esc(x.api)}</td><td>${x.op}</td><td>${x.index==="indexed"?"yes":"no"}</td><td class="mono muted">${x.plan}</td><td class="r">${x.targetTps}</td>${rowCells(x)}</tr>`).join("")}</table></div></div>
+  ${explainPanel(s)}${atlasPanel(s)}`;
+  chart($("#rc1"),[{name:"req/s",data:s.history.map(p=>[p.t,p.rps])}]);chart($("#rc2"),[{name:"p50",data:s.history.map(p=>[p.t,p.p50])},{name:"p95",data:s.history.map(p=>[p.t,p.p95])},{name:"p99",data:s.history.map(p=>[p.t,p.p99])}]);
+  const drawRoll=()=>{const d=$("#dim").value;$("#roll").innerHTML=`<tr><th>${d}</th><th class="r">apps</th>${rowHead}</tr>`+(s.rollups[d]||[]).map(x=>`<tr><td>${esc(x.key)}</td><td class="r">${x.apps}</td>${rowCells(x)}</tr>`).join("")};
+  $("#dim").onchange=drawRoll;if(dims.length){$("#dim").value=dims.includes("index")?"index":dims[0];drawRoll()}
+  let sk="p99";const drawApps2=()=>{$("#appsT").innerHTML=`<tr><th>App</th><th>Name</th><th>Cx</th><th>Idx</th><th>Size</th><th>Cluster</th>${rowHead}<th class="r">pool wait p99</th></tr>`+[...s.apps].sort((a,b)=>b[sk]-a[sk]).slice(0,60).map(x=>`<tr><td class="mono">${x.id}</td><td>${esc(x.name)}</td><td>${x.complexity}</td><td>${x.index==="indexed"?"yes":"no"}</td><td>${x.size}</td><td>${esc(x.cluster)}</td>${rowCells(x)}<td class="r">${ms(x.poolWaitP99)}</td></tr>`).join("")};drawApps2();
+  $("#exBtn").onclick=guard(async()=>{$("#exBtn").disabled=true;toast("Explain checks running…");await api("/runs/"+id+"/explain",{method:"POST"});showRun(id)});
+  $("#detail").scrollIntoView({behavior:"smooth"});
+}
+function explainPanel(s){
+  const e=s.explain;if(!e)return s.explainError?`<div class="panel"><div class="msg bad">explain: ${esc(s.explainError)}</div></div>`:"";
+  const t=(x)=>`${x.apps} apps · ${x.reads} read APIs · ${x.collScans} collection scans · ${x.missing} where an index plan was expected · ${x.errors} errors`;
+  return `<div class="panel"><h2>Explain checks (docs examined per document returned)</h2><p>Indexed apps: ${t(e.indexed)}<br>Unindexed apps: ${t(e.unindexed)}</p>
+   <div class="tablewrap" style="max-height:36vh"><table><tr><th>App</th><th>Name</th><th>Idx</th><th>Size</th><th class="r">reads</th><th class="r">coll scans</th><th class="r">missing-index score</th><th class="r">worst docs examined / returned</th></tr>
+   ${[...e.apps].sort((a,b)=>b.score-a.score||b.worstScanRatio-a.worstScanRatio).slice(0,40).map(a=>`<tr><td class="mono">${a.id}</td><td>${esc(a.name)}</td><td>${a.index==="indexed"?"yes":"no"}</td><td>${a.size}</td><td class="r">${a.reads}</td><td class="r">${a.collScans}</td><td class="r">${fmt(100*a.score)}%</td><td class="r">${fmt(a.worstScanRatio)}</td></tr>`).join("")}</table></div></div>`;
+}
+function atlasPanel(s){
+  const a=s.atlas;if(!a)return "";const notes=(a.notes||[]).slice(0,8);
+  const last=Object.entries(a.series||{}).map(([c,v])=>{const l=v[v.length-1];return l?`<tr><td>${esc(c)}</td><td class="r">${v.length}</td><td class="r">${fmt(Math.max(...v.map(x=>x.scannedDocs)))}</td><td class="r">${fmt(Math.max(...v.map(x=>x.connections)))}</td><td class="r">${fmt(Math.max(...v.map(x=>x.query)))}</td><td class="r">${fmt(Math.max(...v.map(x=>x.slowOps)))}</td></tr>`:""}).join("");
+  return `<div class="panel"><h2>Atlas side</h2>${notes.map(n=>`<div class="msg warn">${esc(n)}</div>`).join("")}${last?`<table><tr><th>Cluster</th><th class="r">samples</th><th class="r">peak scanned docs/s</th><th class="r">peak server conns</th><th class="r">peak query ops/s</th><th class="r">peak slow ops</th></tr>${last}</table>`:""}${a.adminApi?'<p class="muted">Admin API results (measurements, suggested indexes, slow queries) are stored in summary.json.</p>':""}</div>`;
+}
+async function compare(a,b){
+  const [x,y]=await Promise.all([api("/runs/"+a),api("/runs/"+b)]);
+  const d=(p,q)=>q.req&&p.req?`${p>q?"":""}${((q-p)/p*100>=0?"+":"")}${fmt((q-p)/p*100,1)}%`:"";
+  const line=(l,f,fmtf)=>`<tr><td>${l}</td><td class="r">${fmtf(f(x.global))}</td><td class="r">${fmtf(f(y.global))}</td><td class="r muted">${d(f(x.global),f(y.global))}</td></tr>`;
+  const roll=(dim)=>{const ma=Object.fromEntries((x.rollups[dim]||[]).map(r=>[r.key,r])),mb=Object.fromEntries((y.rollups[dim]||[]).map(r=>[r.key,r]));return [...new Set([...Object.keys(ma),...Object.keys(mb)])].sort().map(k=>`<tr><td>${esc(k)}</td><td class="r">${ma[k]?ms(ma[k].p99):"-"}</td><td class="r">${mb[k]?ms(mb[k].p99):"-"}</td><td class="r muted">${ma[k]&&mb[k]?d(ma[k].p99,mb[k].p99):""}</td><td class="r">${ma[k]?fmt(100*ma[k].errRate,2)+"%":"-"}</td><td class="r">${mb[k]?fmt(100*mb[k].errRate,2)+"%":"-"}</td></tr>`).join("")};
+  $("#detail").innerHTML=`<div class="panel"><h2>Compare</h2><div class="muted">A = ${esc(a)}<br>B = ${esc(b)}</div><table><tr><th></th><th class="r">A</th><th class="r">B</th><th class="r">change</th></tr>
+   ${line("target req/s",g=>0,()=>"")}${line("requests",g=>g.req,v=>fmt(v))}${line("req/s",g=>g.rps,v=>fmt(v,1))}${line("p50",g=>g.p50,ms)}${line("p95",g=>g.p95,ms)}${line("p99",g=>g.p99,ms)}${line("db p99",g=>g.dbP99,ms)}${line("error rate",g=>g.errRate*100,v=>fmt(v,2)+"%")}</table>
+   ${["index","complexity","op","size","cluster"].map(dm=>`<h3>p99 by ${dm}</h3><table><tr><th>${dm}</th><th class="r">A p99</th><th class="r">B p99</th><th class="r">change</th><th class="r">A err</th><th class="r">B err</th></tr>${roll(dm)}</table>`).join("")}</div>`;
+}
+
+renderNav();refreshHeader();go(TABS.includes(TAB)?TAB:"Apps");
+</script>
+</body>
+</html>

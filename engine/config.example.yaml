@@ -1,0 +1,28 @@
+# simengine configuration. ${NAME} is replaced by the environment variable NAME, so secrets stay out of the file.
+role: all                     # all | api | loadgen
+listen: 127.0.0.1:8080        # control plane, web UI and the /apps/... routes
+token: ""                     # bearer token for /api (empty: none; use one if the port is reachable by others)
+defs: ../app-definitions.json
+data_dir: data                # state.json, secrets.json (mode 600), runs/<id>/...
+data_scale: 1                 # must equal the scale the data was seeded with
+# anchor: 2026-12-01T00:00:00Z   # must equal the seeder's --anchor (default: the definitions' anchor)
+# creds: ../secrets/credentials.json   # per-app users, same file as the seeder; without it every app uses the cluster uri
+
+clusters:
+  - id: atlas-1
+    name: Test cluster
+    tier: M10                 # label; sets the default connection limit (M10 1500, M20 3000, M30 3000)
+    uri: ${SIM_CLUSTER_URI}   # complete URI, or a template with {user} {pass} {app} {db} when using per-app users
+    # monitor_uri: ...        # user with clusterMonitor for the collector (default: uri when it is not a template)
+    # atlas_processes: [<cluster>-shard-00-00.xxxx.mongodb.net:27017]   # for the Atlas Admin API
+cluster_rules: []             # e.g. [{apps: "app-0001..app-0200", cluster: atlas-1}, {apps: "app-0201..app-0400", cluster: atlas-2}, {apps: "app-0401..app-0600", cluster: atlas-3}]
+
+pool: {max: 5, min: 1, max_time_ms: 5000, open_per_sec: 10, result_limit: 100}
+guards: {enabled: true, max_error_rate: 0.05, max_p99_ms: 5000, max_lag_ms: 1000, action: stop}
+slow_ms: 100                  # requests slower than this are always logged
+sample_rate: 0.01             # share of the other requests that are logged
+max_inflight: 4000
+warn_tps: 2000
+collect_every: 10s
+# atlas: {public_key: ${ATLAS_PUBLIC_KEY}, private_key: ${ATLAS_PRIVATE_KEY}, group_id: ${ATLAS_GROUP_ID}}
+# stub: true                  # calibration: answer instantly without MongoDB
